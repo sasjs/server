@@ -62,9 +62,12 @@ export const setupRoutes = (app: Express) => {
    * at deploy time.
    *
    * Each tier speaks the two parameters its platform's tier speaks: `_FILE=` for
-   * a file to read, `_program=` for a stored program to run. `/StoredProgram`
-   * answers both; `/SASJobExecution` also forwards a POST with `_program` when
-   * Viya emulation is enabled. This is a local JS web-job mock, not Viya.
+   * a file to read, `_program=` for a stored program to run, and both spellings
+   * answer both - a Viya build cannot rewrite `/SASJobExecution` at deploy time,
+   * so a `_program` there runs exactly as it does on `/StoredProgram`, by either
+   * method and whether or not an estate is emulated. A POST on the estate's
+   * spelling while Viya emulation is enabled additionally goes through the local
+   * JS web-job handling below. This is a local JS web-job mock, not Viya.
    *
    * Both are handed to the API as the path they stand for - `/drive/file` or
    * `/stp/execute` - so the same guard, the same permission rule and the same
@@ -161,10 +164,12 @@ export const setupRoutes = (app: Express) => {
           return res.status(400).send('Unsupported Viya web-job request.')
       }
 
-      // a program to run: the estate's other parameter, on the tier that stands
-      // where the estate's tiers stand. The method travels too - the adapter
-      // posts a program with its input data, a browser may get it
-      if ((webTier === '/StoredProgram' || viyaPost) && hasProgram) {
+      // a program to run: the estate's other parameter, on either spelling of
+      // the tier that stands where the estate's tiers stand - a Viya build
+      // cannot rewrite `/SASJobExecution` at deploy time, so both spellings have
+      // to run one. The method travels too - the adapter posts a program with
+      // its input data, a browser may get it
+      if (hasProgram) {
         req.url = `/stp/execute${search}`
         req.baseUrl = API_PREFIX
         ;(req as any)[tierProgramRequest] = true
