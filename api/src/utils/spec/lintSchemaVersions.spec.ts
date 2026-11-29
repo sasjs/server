@@ -16,6 +16,14 @@ describe('the Studio lint schema', () => {
     expect(web.dependencies['@sasjs/lint']).toBe(version)
   })
 
+  it('uses the exact same SAS language version as the API', () => {
+    const api = readManifest(path.join(apiRoot, 'package.json'))
+    const web = readManifest(path.join(webRoot, 'package.json'))
+    const version = api.dependencies['@sasjs/sas-language']
+    expect(version).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(web.dependencies['@sasjs/sas-language']).toBe(version)
+  })
+
   it('registers the schema under the uri documents carry', () => {
     // The editor registers the bundled schema under the schema's own `$id`,
     // because that is the only uri Monaco matches against a document's
