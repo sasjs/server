@@ -39,7 +39,7 @@
 import { spawn } from 'child_process'
 import express, { Express } from 'express'
 import { mkdir, mkdtemp, rm, writeFile } from 'fs/promises'
-import { dirname, join } from 'path'
+import { join } from 'path'
 import type { Server } from 'http'
 import { tmpdir } from 'os'
 import mongoose, { Mongoose } from 'mongoose'
@@ -60,44 +60,21 @@ import {
   UserController
 } from '../controllers/'
 
+import { cliEntry } from './cliEntry'
+
 /**
- * Where the CLI's own entry point is.
- *
- * A process rather than an import: what a user runs is `sasjs <command>`, and an
- * in-process call would skip the argument parsing, the config discovery and the
- * auth path that a person meets - which are exactly the parts a test of the
- * emulator's usability has to cover.
+ * The CLI is run as a process rather than imported: what a user runs is
+ * `sasjs <command>`, and an in-process call would skip the argument parsing,
+ * config discovery and auth path that a test of the emulator's usability covers.
  *
  * The CLI is installed rather than declared. It is a devDependency-shaped need
  * that the package's own lock does not carry: adding it re-resolves trees this
  * repository pins for other reasons (`@emnapi` under `@unrs/resolver-binding`),
  * and a lock file rewritten for one test would put every other install at the
  * mercy of whoever regenerated it. The job installs it into a prefix of its own
- * by exact version and names the entry point in `SASJS_CLI_ENTRY`; a run without
- * it fails here with the command to type rather than skipping - a skipped case
- * reads as a pass in a summary, and the point of this case is that it ran.
- */
-const cliEntry = (): string => {
-  // The job installs the CLI into a prefix of its own and names the entry point,
-  // so this run never depends on what the repository's own manifest resolves
-  if (process.env.SASJS_CLI_ENTRY) return process.env.SASJS_CLI_ENTRY
-
-  try {
-    return join(
-      dirname(require.resolve('@sasjs/cli/package.json')),
-      'build',
-      'index.js'
-    )
-  } catch {
-    throw new Error(
-      'The conformance run needs the CLI as a process. Install it by exact ' +
-        'version and point SASJS_CLI_ENTRY at it: `npm install --prefix ' +
-        '/tmp/conformance-cli --ignore-scripts @sasjs/cli@8.0.5`.'
-    )
-  }
-}
-
-/**
+ * by exact version and names the entry point in `SASJS_CLI_ENTRY`; when no CLI is
+ * resolvable, the shared helper fails with setup instructions instead of skipping.
+ *
  * Run the CLI with its own HOME.
  *
  * `HOME` is a temporary directory so the run reads no developer's `~/.sasjsrc`
