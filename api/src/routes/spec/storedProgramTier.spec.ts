@@ -88,21 +88,27 @@ describe('the StoredProgram tier', () => {
     await mongoServer.stop()
   })
 
-  it('routes _program to the operation that runs one, not to the shell', async () => {
-    // the program is not on the drive, so the run refuses - the point is that
-    // the refusal comes from the execute route (a 4xx naming the program) and
-    // not from the web router, which answers an unmatched GET with the shell
-    const res = await request(app)
-      .get(`/StoredProgram?_program=${appLoc}/services/web/not-here`)
-      .auth(token, { type: 'bearer' })
+  it.each(['/StoredProgram', '/SASJobExecution', '/SASJobExecution/'])(
+    'routes _program on %s to the operation that runs one, not to the shell',
+    async (tier) => {
+      // the program is not on the drive, so the run refuses - the point is that
+      // the refusal comes from the execute route (a 4xx naming the program) and
+      // not from the web router, which answers an unmatched GET with the shell.
+      // The estate spelling is the address a Viya build bakes its service links
+      // in and cannot rewrite, with or without the trailing slash its own web
+      // app spells it with
+      const res = await request(app)
+        .get(`${tier}?_program=${appLoc}/services/web/not-here`)
+        .auth(token, { type: 'bearer' })
 
-    expect(res.status).toEqual(400)
-    // the execute route's own words, naming the program it could not find - so
-    // the request reached it rather than the web shell
-    expect(res.text).toContain(
-      'The Program at (/Public/app/services/web/not-here) does not exist.'
-    )
-  })
+      expect(res.status).toEqual(400)
+      // the execute route's own words, naming the program it could not find - so
+      // the request reached it rather than the web shell
+      expect(res.text).toContain(
+        'The Program at (/Public/app/services/web/not-here) does not exist.'
+      )
+    }
+  )
 
   it('rejects repeated program names like the direct API', async () => {
     for (const method of ['get', 'post'] as const) {
@@ -136,27 +142,35 @@ describe('the StoredProgram tier', () => {
       .expect(401)
   })
 
-  it('carries the method through, so a posted program stays a post', async () => {
-    const res = await request(app)
-      .post(`/StoredProgram?_program=${appLoc}/services/web/not-here`)
-      .auth(token, { type: 'bearer' })
+  it.each(['/StoredProgram', '/SASJobExecution'])(
+    'carries the method through on %s, so a posted program stays a post',
+    async (tier) => {
+      // the estate spelling runs a program without an emulated estate too - a
+      // server with no Viya emulation still serves a Viya build's POSTs
+      const res = await request(app)
+        .post(`${tier}?_program=${appLoc}/services/web/not-here`)
+        .auth(token, { type: 'bearer' })
 
-    expect(res.status).toEqual(400)
-    expect(res.text).toContain('does not exist')
-  })
+      expect(res.status).toEqual(400)
+      expect(res.text).toContain('does not exist')
+    }
+  )
 
-  it('refuses a request that names a program and a file at once', async () => {
-    const res = await request(app)
-      .get(
-        `/StoredProgram?_program=${appLoc}/services/web/main&_FILE=${appLoc}/services/web/main.js`
+  it.each(['/StoredProgram', '/SASJobExecution'])(
+    'refuses a request that names a program and a file at once on %s',
+    async (tier) => {
+      const res = await request(app)
+        .get(
+          `${tier}?_program=${appLoc}/services/web/main&_FILE=${appLoc}/services/web/main.js`
+        )
+        .auth(token, { type: 'bearer' })
+        .expect(400)
+
+      expect(res.text).toEqual(
+        'Exactly one of "_program" and "_FILE" may be given.'
       )
-      .auth(token, { type: 'bearer' })
-      .expect(400)
-
-    expect(res.text).toEqual(
-      'Exactly one of "_program" and "_FILE" may be given.'
-    )
-  })
+    }
+  )
 
   it('decides the run on the execute rule, so a caller with no grant runs nothing', async () => {
     // the tier hands the request to the operation, so the operation's rule is

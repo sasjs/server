@@ -1272,9 +1272,16 @@ describe('local Viya web jobs', () => {
   it('does not forward web jobs when emulation is off and retains native POST', async () => {
     process.env.EMULATE_VIYA = 'false'
     try {
-      await request(app)
+      // emulation off: the estate's spelling still runs a program, but as the
+      // tier's own native run - the multipart input is processed (a web job
+      // would discard it) and the answer carries no emulated-estate marker
+      const estate = await request(app)
         .post('/SASJobExecution/?_program=/Public/bridge/capture')
-        .expect(404)
+        .field('sasjs_tables', 'input')
+        .field('sasjs1data', 'native')
+      expect(estate.status).toBe(200)
+      expect(JSON.parse(estate.text).data).toBe('native')
+      expect(estate.headers['x-sasjs-emulated']).toBeUndefined()
       const native = await request(app)
         .post('/StoredProgram?_program=/Public/bridge/capture')
         .field('sasjs_tables', 'input')
