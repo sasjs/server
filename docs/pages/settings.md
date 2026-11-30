@@ -47,6 +47,8 @@ Discovery compares names exactly, as the adapter does. A matching persisted defi
 
 JES accepts string-valued, SAS-name arguments and forwards them to the JS twin; unsupported types, invalid names and conflicting protocol/upload names are rejected. Protocol fields control execution and uploads rather than becoming arbitrary user variables. As with other JS stored programs, identifiers reserved by the runtime are available in the `webout('FETCH')` parameter context rather than as legacy JS bindings. The released adapter's `request()` executors do not accept arbitrary job arguments through its config in web, JES or Compute mode; JES forwarding applies to clients that submit JES arguments directly. Inline tables and uploaded CSV tables reach the JS twin. Compute logs start with `JS mock (not SAS)`; JES and web-job logs come from the JS twin and may contain simulated SAS-like text.
 
+Compute job clients requesting `SYSJOBID` receive `mock-<session UUID>` in this desktop mock. It is a synthetic identifier, not a SAS process ID; the CLI may nevertheless label it as a PID. Other session variables remain unsupported.
+
 Uploaded tables and completed JES outputs are held in bounded process memory for up to 15 minutes and are lost on restart. This runs trusted JS code with server privileges and is intended for a single trusted user on a local, non-exposed server. Existing multipart file uploads remain on the normal file route; JSON-typed raw uploads to `/files/files` are reserved for this mock when enabled. Configure the target explicitly with `contextName: 'SASjs Mock context'`; the adapter's default is `SAS Job Execution compute context` and does not match.
 
 ### ADMIN_PASSWORD_INITIAL
