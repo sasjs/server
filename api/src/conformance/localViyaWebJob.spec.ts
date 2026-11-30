@@ -114,6 +114,33 @@ describe('local Viya web jobs', () => {
     if (saved.emulate === undefined) delete process.env.EMULATE_VIYA
     else process.env.EMULATE_VIYA = saved.emulate
   })
+  it('exposes only a labelled mock SYSJOBID in the registered desktop mock', async () => {
+    const previous = process.env.LOCAL_VIYA_JS_JOBS
+    try {
+      process.env.LOCAL_VIYA_JS_JOBS = JSON.stringify({
+        '/Public/bridge/capture': '/Public/bridge/capture.js'
+      })
+      const contexts = await request(listener)
+        .get('/compute/contexts')
+        .expect(200)
+      const session = await request(listener)
+        .post(`/compute/contexts/${contexts.body.items[0].id}/sessions`)
+        .send({})
+        .expect(201)
+      const base = `/compute/sessions/${session.body.id}/variables`
+      const first = await request(listener).get(`${base}/SYSJOBID`).expect(200)
+      const again = await request(listener).get(`${base}/SYSJOBID`).expect(200)
+      expect(first.body.value).toBe(`mock-${session.body.id}`)
+      expect(again.body.value).toBe(first.body.value)
+      await request(listener).get(`${base}/OTHER`).expect(501)
+      delete process.env.LOCAL_VIYA_JS_JOBS
+      await request(listener).get(`${base}/SYSJOBID`).expect(501)
+    } finally {
+      if (previous === undefined) delete process.env.LOCAL_VIYA_JS_JOBS
+      else process.env.LOCAL_VIYA_JS_JOBS = previous
+    }
+  })
+
   it.each(['js', 'sas'])(
     'abandons a %s trigger reservation when its resolved program disappears',
     async (runtime) => {
@@ -804,6 +831,46 @@ describe('local Viya web jobs', () => {
     } finally {
       delete process.env.LOCAL_VIYA_JS_JOBS
       delete process.env.LOCAL_VIYA_SCRIPT_MOCKS
+    }
+  })
+  it('refuses a Compute twin when procfs is unavailable', async () => {
+    const { executeLocalCompute } = await import('../routes/viya/localCompute')
+    const { localComputeCode } = await import('../routes/viya/localJes')
+    const fs = require('fs/promises') as typeof import('fs/promises')
+    const originalRealpath = fs.realpath
+    const realpathSpy = jest.spyOn(fs, 'realpath').mockImplementation((async (
+      path: any,
+      ...args: any[]
+    ) => {
+      if (String(path).startsWith('/proc/self/fd/')) {
+        const error = new Error('procfs unavailable') as NodeJS.ErrnoException
+        error.code = 'ENOENT'
+        throw error
+      }
+      return (originalRealpath as any)(path, ...args)
+    }) as typeof fs.realpath)
+    const executeSpy = jest.spyOn(
+      ExecutionController.prototype,
+      'executeProgram'
+    )
+    process.env.LOCAL_VIYA_JS_JOBS = JSON.stringify({
+      '/Public/bridge/capture': '/Public/bridge/capture.js'
+    })
+    try {
+      await expect(
+        executeLocalCompute(
+          {} as express.Request,
+          [localComputeCode('/Public/bridge/capture')],
+          {
+            _program: '/Public/bridge/capture'
+          }
+        )
+      ).rejects.toMatchObject({ code: 'ENOENT' })
+      expect(executeSpy).not.toHaveBeenCalled()
+    } finally {
+      realpathSpy.mockRestore()
+      executeSpy.mockRestore()
+      delete process.env.LOCAL_VIYA_JS_JOBS
     }
   })
   it('never executes altered code, mismatched selectors, missing uploads, or an escaped twin', async () => {

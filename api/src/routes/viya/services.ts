@@ -106,7 +106,10 @@ export const viyaServices = (req: Request): Services => ({
   viya: {
     // Opt in only for the disposable desktop mock.
     ...(localJesEnabled() && {
-      allowUntransactionalJobDefinitionCreation: true
+      allowUntransactionalJobDefinitionCreation: true,
+      // Synthetic, session-scoped identifier for clients that log a job PID.
+      // This is never a SAS process identifier.
+      mockSysjobid: true
     }),
     serverUrl: serverUrl(req),
     execute: (async ({
