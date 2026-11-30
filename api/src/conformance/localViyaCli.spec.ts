@@ -5,22 +5,26 @@ import { closeSync, constants, openSync, realpathSync } from 'fs'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises'
 import type { Server } from 'http'
 import { tmpdir } from 'os'
-import { dirname, join } from 'path'
+import { join } from 'path'
 import request from 'supertest'
 import { configureBodyParsers } from '../app-modules'
 import { ExecutionController } from '../controllers/internal/Execution'
 import { ModeType, RunTimeType, SECRETS } from '../utils'
+import { cliEntry } from './cliEntry'
 
 jest.unmock('axios')
 
-const cliEntry = () =>
-  process.env.SASJS_CLI_ENTRY ||
-  join(dirname(require.resolve('@sasjs/cli/package.json')), 'build/index.js')
-
 const runCli = (args: string[], cwd: string, home: string, timeoutMs = 30000) =>
   new Promise<{ code: number | null; output: string }>((resolve, reject) => {
+    if (process.platform === 'win32') {
+      reject(new Error('CLI process-tree timeout is unsupported on Windows'))
+      return
+    }
     const child = spawn(process.execPath, [cliEntry(), ...args], {
       cwd,
+      // A dedicated POSIX process group lets the timeout terminate descendants
+      // without signalling Jest's own process group.
+      detached: true,
       env: {
         // Allow only OS essentials: CLI config, credentials, proxies and Node hooks
         // must never leak from the invoking environment.
@@ -44,9 +48,20 @@ const runCli = (args: string[], cwd: string, home: string, timeoutMs = 30000) =>
     })
     let output = ''
     let timedOut = false
+    let timeoutError: unknown
     const timer = setTimeout(() => {
       timedOut = true
-      child.kill('SIGKILL')
+      if (child.pid) {
+        try {
+          process.kill(-child.pid, 'SIGKILL')
+        } catch (error) {
+          // The whole group may already have exited.
+          if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+            timeoutError = error
+            child.kill('SIGKILL')
+          }
+        }
+      }
       // Descendants may hold inherited pipes open even after the child exits.
       child.stdout.destroy()
       child.stderr.destroy()
@@ -59,13 +74,17 @@ const runCli = (args: string[], cwd: string, home: string, timeoutMs = 30000) =>
     })
     child.on('close', (code) => {
       clearTimeout(timer)
-      if (timedOut)
+      if (timeoutError) reject(timeoutError)
+      else if (timedOut)
         reject(new Error(`CLI timed out after ${timeoutMs}ms: ${output}`))
       else resolve({ code, output })
     })
   })
 
-test('times out a hanging CLI and reaps it before rejecting', async () => {
+const testPosix = process.platform === 'win32' ? test.skip : test
+// Windows deliberately refuses the runner: killing only the child would leak its
+// descendants, while the real CLI acceptance cases require Linux procfs anyway.
+testPosix('times out a hanging CLI and reaps it before rejecting', async () => {
   const root = await mkdtemp(join(tmpdir(), 'cli-hang-'))
   const previous = process.env.SASJS_CLI_ENTRY
   const entry = join(root, 'hang.js')
@@ -88,43 +107,89 @@ test('times out a hanging CLI and reaps it before rejecting', async () => {
   }
 })
 
-test('isolates CLI configuration and credentials from the parent environment', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'cli-env-'))
-  const previous = { ...process.env }
-  try {
-    const entry = join(root, 'env.js')
-    await writeFile(entry, `console.log(JSON.stringify(process.env))`)
-    process.env.SASJS_CLI_ENTRY = entry
-    Object.assign(process.env, {
-      CLIENT: 'inherited',
-      SECRET: 'inherited',
-      API_SERVER_URL: 'inherited',
-      SASJS_SERVER_URL: 'inherited',
-      SAS_USERNAME: 'inherited',
-      SAS_PASSWORD: 'inherited',
-      NODE_OPTIONS: '--no-warnings',
-      VERBOSE: 'inherited'
-    })
-    const result = await runCli([], root, root)
-    const env = JSON.parse(result.output)
-    for (const key of [
-      'CLIENT',
-      'SECRET',
-      'API_SERVER_URL',
-      'SASJS_SERVER_URL',
-      'SAS_USERNAME',
-      'SAS_PASSWORD',
-      'NODE_OPTIONS',
-      'VERBOSE'
-    ])
-      expect(env[key]).toBeUndefined()
-    expect(env.ACCESS_TOKEN).toBe('local-fixture')
-    expect(env.HOME).toBe(root)
-  } finally {
-    process.env = previous
-    await rm(root, { recursive: true, force: true })
+const testLinuxProcessTree = process.platform === 'linux' ? test : test.skip
+
+testLinuxProcessTree(
+  'times out a CLI and terminates its descendant process group',
+  async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cli-tree-'))
+    const previous = process.env.SASJS_CLI_ENTRY
+    const entry = join(root, 'parent.js')
+    const parentPid = join(root, 'parent.pid')
+    const childPid = join(root, 'child.pid')
+    try {
+      const childCode = `require('fs').writeFileSync(${JSON.stringify(childPid)}, String(process.pid)); setTimeout(() => {}, 5000)`
+      await writeFile(
+        entry,
+        `require('fs').writeFileSync(${JSON.stringify(parentPid)}, String(process.pid)); require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(childCode)}], { stdio: 'ignore' }); setInterval(() => {}, 1000)`
+      )
+      process.env.SASJS_CLI_ENTRY = entry
+      await expect(runCli([], root, root, 2000)).rejects.toThrow(/timed out/i)
+      const parent = Number(await readFile(parentPid, 'utf8'))
+      const child = Number(await readFile(childPid, 'utf8'))
+      expect(() => process.kill(parent, 0)).toThrow()
+      // An orphan may briefly be a zombie until init reaps it; that is exited,
+      // not a surviving process. Poll procfs rather than relying on kill(pid, 0).
+      let running = true
+      for (let attempt = 0; attempt < 50 && running; attempt++) {
+        try {
+          const stat = await readFile(`/proc/${child}/stat`, 'utf8')
+          running = !/\) [ZX] /.test(stat)
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+          running = false
+        }
+        if (running) await new Promise((resolve) => setTimeout(resolve, 20))
+      }
+      expect(running).toBe(false)
+    } finally {
+      if (previous === undefined) delete process.env.SASJS_CLI_ENTRY
+      else process.env.SASJS_CLI_ENTRY = previous
+      await rm(root, { recursive: true, force: true })
+    }
   }
-})
+)
+
+testPosix(
+  'isolates CLI configuration and credentials from the parent environment',
+  async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cli-env-'))
+    const previous = { ...process.env }
+    try {
+      const entry = join(root, 'env.js')
+      await writeFile(entry, `console.log(JSON.stringify(process.env))`)
+      process.env.SASJS_CLI_ENTRY = entry
+      Object.assign(process.env, {
+        CLIENT: 'inherited',
+        SECRET: 'inherited',
+        API_SERVER_URL: 'inherited',
+        SASJS_SERVER_URL: 'inherited',
+        SAS_USERNAME: 'inherited',
+        SAS_PASSWORD: 'inherited',
+        NODE_OPTIONS: '--no-warnings',
+        VERBOSE: 'inherited'
+      })
+      const result = await runCli([], root, root)
+      const env = JSON.parse(result.output)
+      for (const key of [
+        'CLIENT',
+        'SECRET',
+        'API_SERVER_URL',
+        'SASJS_SERVER_URL',
+        'SAS_USERNAME',
+        'SAS_PASSWORD',
+        'NODE_OPTIONS',
+        'VERBOSE'
+      ])
+        expect(env[key]).toBeUndefined()
+      expect(env.ACCESS_TOKEN).toBe('local-fixture')
+      expect(env.HOME).toBe(root)
+    } finally {
+      process.env = previous
+      await rm(root, { recursive: true, force: true })
+    }
+  }
+)
 
 const supportsComputeTwin = (() => {
   if (process.platform !== 'linux') return false

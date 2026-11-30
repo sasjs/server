@@ -6,8 +6,12 @@
  * run (a sign-in, then the estate that sign-in reaches), so it runs as a single
  * worker.
  *
- * It needs no web build and no browser, which is what keeps it apart from
- * jest.e2e.config.js: this one runs wherever the unit suite runs.
+ * It needs no web build and no browser. The existing CLI conformance cases
+ * require @sasjs/cli separately from the API dependencies. From any directory:
+ *   npm install --prefix "$HOME/conformance-cli" --ignore-scripts @sasjs/cli@8.0.5
+ *   export SASJS_CLI_ENTRY="$HOME/conformance-cli/node_modules/@sasjs/cli/build/index.js"
+ * Then run `npm run test:conformance` from api/. A locally resolvable CLI also
+ * works without the environment variable.
  */
 module.exports = {
   preset: 'ts-jest/presets/js-with-ts',
