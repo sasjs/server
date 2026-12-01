@@ -224,12 +224,8 @@ const fetchSasPackages = async () => {
   const target = path.join(root, 'sasjsbuild', 'sas-packages-master')
   const record = path.join(root, 'sasjsbuild', 'sas-packages-master.txt')
 
-  // the record as well as the tree: a build interrupted between the extraction
-  // and the write leaves a tree with no version, and the site copy then fails
-  if (existsSync(path.join(target, 'SPF')) && existsSync(record))
-    return { target, record }
-
   // The upstream lint rules were merged on master, not on the default branch.
+  // Resolve it even on a reused build; a cache without this check can stay stale.
   const head = JSON.parse(
     (
       await fetchWithRetry(
@@ -244,6 +240,19 @@ const fetchSasPackages = async () => {
   )
 
   const sha = head.sha
+  if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/.test(sha))
+    throw new Error(
+      'The SAS Packages master response did not contain a valid commit SHA'
+    )
+
+  const expectedRecord = `yabwon/SAS_PACKAGES ${sha} (master branch at build time)\n`
+  if (
+    existsSync(path.join(target, 'SPF')) &&
+    existsSync(record) &&
+    readFileSync(record, 'utf8') === expectedRecord
+  )
+    return { target, record }
+
   const tarball = path.join(root, 'sasjsbuild', 'sas-packages.tar.gz')
 
   writeFileSync(
@@ -253,6 +262,9 @@ const fetchSasPackages = async () => {
     )
   )
 
+  // Invalidate the old record before changing the tree, so an interrupted or
+  // failed extraction cannot later be mistaken for the recorded commit.
+  rmSync(record, { force: true })
   rmSync(target, { recursive: true, force: true })
   mkdirSync(target, { recursive: true })
 
@@ -266,10 +278,7 @@ const fetchSasPackages = async () => {
       `The SAS Packages tarball did not unpack an SPF folder: expected ${path.join(target, 'SPF')}`
     )
 
-  writeFileSync(
-    record,
-    `yabwon/SAS_PACKAGES ${sha} (master branch at build time)\n`
-  )
+  writeFileSync(record, expectedRecord)
 
   return { target, record }
 }
