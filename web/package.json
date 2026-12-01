@@ -71,7 +71,7 @@
     "react-copy-to-clipboard": "5.1.1",
     "react-dom": "19.3.0",
     "react-monaco-editor": "0.59.0",
-    "react-router-dom": "7.18.4",
+    "react-router-dom": "7.18.5",
     "react-toastify": "11.1.0",
     "vscode-languageserver-protocol": "3.18.4"
   },
