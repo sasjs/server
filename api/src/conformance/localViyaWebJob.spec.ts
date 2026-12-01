@@ -597,6 +597,94 @@ describe('local Viya web jobs', () => {
       delete process.env.LOCAL_VIYA_JS_JOBS
     }
   }, 30000)
+  it.each([
+    ['log,results', 'log,results'],
+    ['LOG', 'LOG'],
+    [131, '131'],
+    ['131', '131'],
+    [undefined, '0']
+  ])(
+    'hands a Compute _DEBUG of %j to the twin as %j',
+    async (sent, seen) => {
+      const selector = '/Public/bridge/keyword-compute'
+      process.env.LOCAL_VIYA_JS_JOBS = JSON.stringify({
+        [selector]: '/Public/bridge/keyword-compute.js'
+      })
+      await writeFile(
+        join(root, 'drive/files/Public/bridge/keyword-compute.js'),
+        `_webout = JSON.stringify({ debug: String(_debug) })`
+      )
+      const { localComputeCode } = await import('../routes/viya/localJes')
+      try {
+        const contexts = await request(listener)
+          .get('/compute/contexts')
+          .expect(200)
+        const session = await request(listener)
+          .post(`/compute/contexts/${contexts.body.items[0].id}/sessions`)
+          .send({})
+          .expect(201)
+        const base = `/compute/sessions/${session.body.id}`
+        const submitted = await request(listener)
+          .post(`${base}/jobs`)
+          .send({
+            code: [localComputeCode(selector)],
+            variables: {
+              _program: selector,
+              ...(sent === undefined ? {} : { _DEBUG: sent })
+            }
+          })
+          .expect(201)
+        let state = ''
+        for (
+          let attempt = 0;
+          attempt < 100 && state !== 'completed';
+          attempt++
+        ) {
+          const current = await request(listener)
+            .get(`${base}/jobs/${submitted.body.id}/state`)
+            .expect(200)
+          state = current.text.replace(/"/g, '')
+          if (state === 'failed' || state === 'error') break
+          if (state !== 'completed')
+            await new Promise((resolve) => setTimeout(resolve, 50))
+        }
+        expect(state).toBe('completed')
+        const webout = await request(listener)
+          .get(`${base}/filerefs/_webout/content`)
+          .expect(200)
+        expect(JSON.parse(webout.text)).toEqual({ debug: seen })
+      } finally {
+        delete process.env.LOCAL_VIYA_JS_JOBS
+      }
+    },
+    30000
+  )
+  it('fails a Compute job whose _DEBUG is neither a level nor a keyword list, without running the twin', async () => {
+    const { executeLocalCompute } = await import('../routes/viya/localCompute')
+    const { localComputeCode } = await import('../routes/viya/localJes')
+    const selector = '/Public/bridge/capture'
+    process.env.LOCAL_VIYA_JS_JOBS = JSON.stringify({
+      [selector]: '/Public/bridge/capture.js'
+    })
+    const executeSpy = jest.spyOn(
+      ExecutionController.prototype,
+      'executeProgram'
+    )
+    try {
+      for (const debug of ['log;x', 'log,', '12abc', {}, ['log']])
+        await expect(
+          executeLocalCompute(
+            {} as express.Request,
+            [localComputeCode(selector)],
+            { _program: selector, _DEBUG: debug }
+          )
+        ).rejects.toThrow('Invalid local mock debug level.')
+      expect(executeSpy).not.toHaveBeenCalled()
+    } finally {
+      executeSpy.mockRestore()
+      delete process.env.LOCAL_VIYA_JS_JOBS
+    }
+  })
   it('answers an explicitly registered exact script with a labelled fixture log and rejects changes', async () => {
     const { createHash } = await import('crypto')
     const code = 'data;\n  put "fixture";\nrun;'
@@ -1019,6 +1107,58 @@ describe('local Viya web jobs', () => {
       delete process.env.LOCAL_VIYA_JS_JOBS
     }
   }, 30000)
+  // Viya's _DEBUG is a number or a comma-separated list of keywords
+  // (`_debug=log,results`), and a job reads it as text either way.
+  it.each(['log,results', 'LOG', 'fields, time'])(
+    'hands a JES keyword _DEBUG to the job as sent: %s',
+    async (debug) => {
+      const selector = '/Public/bridge/keyword-jes'
+      process.env.LOCAL_VIYA_JS_JOBS = JSON.stringify({
+        [selector]: '/Public/bridge/keyword-jes.js'
+      })
+      await writeFile(
+        join(root, 'drive/files/Public/bridge/keyword-jes.js'),
+        `_webout = JSON.stringify({ debug: _debug })`
+      )
+      try {
+        const submitted = await request(app)
+          .post('/jobExecution/jobs?_action=wait')
+          .send({
+            jobDefinition: { id: Buffer.from(selector).toString('base64url') },
+            arguments: { _program: selector, _DEBUG: debug }
+          })
+          .expect(201)
+        const output = await request(app)
+          .get(`/jobExecution/jobs/${submitted.body.id}/result/content`)
+          .expect(200)
+        expect(JSON.parse(output.text)).toEqual({ debug })
+      } finally {
+        delete process.env.LOCAL_VIYA_JS_JOBS
+      }
+    },
+    30000
+  )
+  it.each(['', '1e3', '-1', 'log,', ',log', '12abc', 'log;x'])(
+    'refuses a JES _DEBUG that is neither a level nor a keyword list: %j',
+    async (debug) => {
+      const selector = '/Public/bridge/capture'
+      process.env.LOCAL_VIYA_JS_JOBS = JSON.stringify({
+        [selector]: '/Public/bridge/capture.js'
+      })
+      try {
+        const refused = await request(app)
+          .post('/jobExecution/jobs')
+          .send({
+            jobDefinition: { id: Buffer.from(selector).toString('base64url') },
+            arguments: { _program: selector, _DEBUG: debug }
+          })
+          .expect(400)
+        expect(refused.text).toBe('Invalid local mock debug level.')
+      } finally {
+        delete process.env.LOCAL_VIYA_JS_JOBS
+      }
+    }
+  )
   it.each([
     { region: { nested: 'Adak' } },
     { 'bad-name': 'Adak' },
@@ -1258,6 +1398,103 @@ describe('local Viya web jobs', () => {
       process.env.EMULATE_VIYA = 'true'
     }
   }, 30000)
+  it.each(['log', 'LOG,results', 'fields, log'])(
+    'answers a web-job keyword _debug that asks for the log like 131: %s',
+    async (debug) => {
+      const folder = join(root, 'drive/files/Public/bridge')
+      await writeFile(
+        join(folder, 'keyword-web.js'),
+        `_webout = JSON.stringify({debug: _debug}); console.log('keyword twin log')`
+      )
+      const target = '/SASJobExecution/?_program=/Public/bridge/keyword-web'
+      const numeric = await request(app).post(`${target}&_debug=131`)
+      const iframe = (body: string) => {
+        const match = body.match(/src=(\/SASJobExecution\/\?_fileid=[^ >]+)/)
+        if (!match) throw new Error('Missing captured-style iframe')
+        return match[1]
+      }
+      for (const send of [
+        () =>
+          request(app).post(`${target}&_debug=${encodeURIComponent(debug)}`),
+        () => request(app).post(target).field('_debug', debug)
+      ]) {
+        const page = await send()
+        expect(page.status).toBe(200)
+        expect(page.headers['content-type']).toBe(
+          numeric.headers['content-type']
+        )
+        expect(page.text).toContain('keyword twin log')
+        // the same page as 131: the log differs (it echoes the program, with
+        // its _debug value and session folder) and so does the stored output's id
+        const frame = (body: string) =>
+          body
+            .replace(/<pre>[\s\S]*<\/pre>/, '<pre></pre>')
+            .replace(/_fileid=[^ >]+/, '_fileid=')
+        expect(frame(page.text)).toBe(frame(numeric.text))
+        expect(frame(page.text)).toContain('<pre></pre>')
+        expect(frame(page.text)).toContain('<iframe')
+        // the job reads the keyword list as text, as it does on JES and Compute
+        const content = await request(app).get(iframe(page.text)).expect(200)
+        expect(JSON.parse(content.text)).toEqual({ debug })
+        const expected = await request(app)
+          .get(iframe(numeric.text))
+          .expect(200)
+        expect(JSON.parse(expected.text)).toEqual({ debug: '131' })
+        expect(content.headers['content-type']).toBe(
+          expected.headers['content-type']
+        )
+      }
+    },
+    30000
+  )
+  it('runs a web-job keyword _debug without the log keyword as a plain run', async () => {
+    const folder = join(root, 'drive/files/Public/bridge')
+    await writeFile(
+      join(folder, 'keyword-web.js'),
+      `_webout = JSON.stringify({debug: _debug}); console.log('keyword twin log')`
+    )
+    const target = '/SASJobExecution/?_program=/Public/bridge/keyword-web'
+    const plain = await request(app).post(target).expect(200)
+    for (const mode of [ModeType.Desktop, ModeType.Server]) {
+      process.env.MODE = mode
+      try {
+        const response = await request(app).post(`${target}&_debug=fields,time`)
+        if (mode === ModeType.Server) {
+          // server mode has its own authentication ahead of the run; all this
+          // pins is that the debug value is not what refuses the request
+          expect(response.text).not.toBe('Unsupported Viya web-job request.')
+          continue
+        }
+        expect(response.status).toBe(200)
+        expect(response.headers['content-type']).toBe(
+          plain.headers['content-type']
+        )
+        expect(response.text).not.toContain('keyword twin log')
+        expect(JSON.parse(response.text)).toEqual({ debug: 'fields,time' })
+      } finally {
+        process.env.MODE = ModeType.Desktop
+      }
+    }
+  }, 30000)
+  it('refuses a keyword _debug that asks for the log outside desktop, and malformed lists', async () => {
+    const target = '/SASJobExecution/?_program=/Public/bridge/capture'
+    for (const debug of ['log;x', 'log,', '12abc']) {
+      const refused = await request(app)
+        .post(`${target}&_debug=${encodeURIComponent(debug)}`)
+        .expect(400)
+      expect(refused.text).toBe('Unsupported Viya web-job request.')
+      await request(app).post(target).field('_debug', debug).expect(400)
+    }
+    process.env.MODE = ModeType.Server
+    try {
+      const refused = await request(app)
+        .post(`${target}&_debug=log,results`)
+        .expect(400)
+      expect(refused.text).toBe('Unsupported Viya web-job request.')
+    } finally {
+      process.env.MODE = ModeType.Desktop
+    }
+  })
   it('rejects unsupported debug levels, body selectors and debug outside desktop', async () => {
     const target = '/SASJobExecution/?_program=/Public/bridge/capture'
     await request(app).post(`${target}&_debug=128`).expect(400)

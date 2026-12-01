@@ -16,6 +16,7 @@ import {
   registry,
   takeUploads
 } from './localJes'
+import { viyaJobDebugValue } from './viyaDebug'
 
 type LocalComputeRun = {
   log: string
@@ -139,6 +140,10 @@ export const executeLocalCompute = async (
   }
   if (!target || !matches || !process.runTimes.includes(RunTimeType.JS))
     throw new Error('Local JS mock: invalid registered definition or selector.')
+  // A level or a keyword list (`log,results`), read before anything is staged
+  // or run. `Number()` used to turn a keyword into NaN, which reads as "off".
+  const debug = viyaJobDebugValue(vars._DEBUG)
+  if (debug === undefined) throw new Error('Invalid local mock debug level.')
   // Open first, check the actual descriptor target, then read that descriptor;
   // symlink swaps cannot redirect the read after the check. Linux procfs required.
   const root = await realpath(getFilesFolder())
@@ -179,7 +184,7 @@ export const executeLocalCompute = async (
       )
         safeVars[key] = value
     }
-    safeVars._debug = Number(vars._DEBUG ?? 0)
+    safeVars._debug = debug
     const output = await new ExecutionController().executeProgram({
       program: twin,
       runTime: RunTimeType.JS,

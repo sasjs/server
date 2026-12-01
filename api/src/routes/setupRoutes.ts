@@ -14,6 +14,7 @@ import {
 import { localJesEnabled, localJesRouter } from './viya/localJes'
 import { emulatedHeaders } from '@sasjs/api'
 import { readDebugWebout } from './viya/webJobDebug'
+import { viyaWebDebugRefused } from './viya/viyaDebug'
 import { ModeType } from '../utils'
 
 import {
@@ -153,10 +154,7 @@ export const setupRoutes = (app: Express) => {
           if (
             ['_job', '_executiontasks', '_form', '_prompts'].includes(key) ||
             (key === '_action' && value.toLowerCase() !== 'execute') ||
-            (key === '_debug' &&
-              value !== '' &&
-              value !== '0' &&
-              (value !== '131' || process.env.MODE !== ModeType.Desktop))
+            (key === '_debug' && viyaWebDebugRefused(value))
           )
             unsupported = true
         })

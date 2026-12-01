@@ -14,6 +14,7 @@ import { SessionState } from '../../types'
 import { isValidSasName } from '../../utils/programVariables'
 import { hasDefinitionAccess } from './definitionAccess'
 import { persistedDefinition } from './persistedDefinition'
+import { viyaJobDebugValue } from './viyaDebug'
 
 // An explicit operator-controlled mapping, only for a trusted desktop mock.
 export const localJesEnabled = () =>
@@ -245,10 +246,16 @@ localJesRouter.use(async (req, res, next) => {
         return res.status(400).send('Unsupported local mock argument.')
       vars[key] = value
     }
-    if (args._DEBUG !== undefined && !/^\d+$/.test(args._DEBUG))
+    // A level or a keyword list (`log,results`), which the job reads as the
+    // text that was sent. An empty value stays refused, as it was.
+    const debug = viyaJobDebugValue(args._DEBUG)
+    if (
+      args._DEBUG !== undefined &&
+      (args._DEBUG === '' || debug === undefined)
+    )
       return res.status(400).send('Invalid local mock debug level.')
     vars._program = name
-    vars._debug = Number(args._DEBUG ?? 0)
+    vars._debug = debug ?? 0
     if (!process.runTimes.includes(RunTimeType.JS))
       return res.status(400).send('JS runtime is disabled.')
     const parts: { id: string; field: string; content: Buffer }[] = []
