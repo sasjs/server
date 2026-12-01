@@ -36,9 +36,9 @@
  * activity, and the browser's answers to questions a server asks its process.
  */
 // viya-jobs-version: d751713988987e9331980363e24189ce
-importScripts('host/runtime-core.js?v=48654b76d6')
-importScripts('host/api-browser.js?v=48654b76d6')
-importScripts('host/lint-browser.js?v=48654b76d6')
+importScripts('host/runtime-core.js?v=99c226fcba')
+importScripts('host/api-browser.js?v=99c226fcba')
+importScripts('host/lint-browser.js?v=99c226fcba')
 
 const R = self.SASjsMockRuntime
 
@@ -1052,7 +1052,7 @@ const adminReports = {
     const total = Number(heap.jsHeapSizeLimit || deviceBytes || 0)
     const used = Number(heap.usedJSHeapSize || 0)
     return {
-      build: { version: "v8.18.3-2-gf63cb985-dirty", gitHash: "f63cb985", buildDate: "2026-12-01T18:33:09.112Z" },
+      build: { version: "v8.18.4-3-g5650b3c9-dirty", gitHash: "5650b3c9", buildDate: "2026-12-01T22:16:35.476Z" },
       server: {
         // a page is not a process: the fields exist so a diagnostics screen
         // renders, and their values describe this worker rather than inventing
@@ -1688,7 +1688,7 @@ const parseLintConfig = (contents) => {
 }
 
 // written by mock/build.mjs: the release this site was built from
-API.BROWSER_INFO.version = "v8.18.3-2-gf63cb985-dirty (f63cb985)"
+API.BROWSER_INFO.version = "v8.18.4-3-g5650b3c9-dirty (5650b3c9)"
 
 const SERVICES = {
   drive: API.createDriveService(DRIVE_STORE),

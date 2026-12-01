@@ -72,9 +72,9 @@
     }
   });
 
-  // ../../../../../tmp/sasjs-lint-fpd4Cj/path.js
+  // ../../../../../tmp/sasjs-lint-GrYpjN/path.js
   var require_path = __commonJS({
-    "../../../../../tmp/sasjs-lint-fpd4Cj/path.js"(exports, module) {
+    "../../../../../tmp/sasjs-lint-GrYpjN/path.js"(exports, module) {
       var SEP = String.fromCharCode(92);
       var clean = (value) => String(value).split(SEP).join("/").replace(/\/+/g, "/");
       var strip = (value) => clean(value).replace(/\/+$/, "");
@@ -112,9 +112,9 @@
     }
   });
 
-  // ../../../../../tmp/sasjs-lint-fpd4Cj/os.js
+  // ../../../../../tmp/sasjs-lint-GrYpjN/os.js
   var require_os = __commonJS({
-    "../../../../../tmp/sasjs-lint-fpd4Cj/os.js"(exports, module) {
+    "../../../../../tmp/sasjs-lint-GrYpjN/os.js"(exports, module) {
       module.exports = {
         homedir: () => "/",
         platform: () => "browser",
@@ -4266,9 +4266,9 @@
     }
   });
 
-  // ../../../../../tmp/sasjs-lint-fpd4Cj/utils-file.js
+  // ../../../../../tmp/sasjs-lint-GrYpjN/utils-file.js
   var require_utils_file = __commonJS({
-    "../../../../../tmp/sasjs-lint-fpd4Cj/utils-file.js"(exports, module) {
+    "../../../../../tmp/sasjs-lint-GrYpjN/utils-file.js"(exports, module) {
       var unavailable = (name) => async () => {
         throw new Error(name + " is not available in the browser host");
       };
@@ -7482,7 +7482,7 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../../../tmp/sasjs-lint-fpd4Cj/process.js
+  // ../../../../../tmp/sasjs-lint-GrYpjN/process.js
   if (typeof globalThis.process === "undefined")
     globalThis.process = {
       env: {},
@@ -19079,6 +19079,6 @@ Expected it to be ${EXPECTED_TYPE_VALUES}.`;
     );
   };
 
-  // ../../../../../tmp/sasjs-lint-fpd4Cj/entry.js
+  // ../../../../../tmp/sasjs-lint-GrYpjN/entry.js
   globalThis.SASjsCode = { createCodeService, LintConfig: import_lint2.LintConfig, formatText: formatText2, dataPath: "sas-language/0.8.9/" };
 })();
