@@ -50,7 +50,6 @@ test('mock web build uses the same selected core tree as the drive', async (t) =
             new URL(`./${name}`, import.meta.url),
             path.join(root, 'mock', name)
           )
-        // the toolbox rules file is data the build reads, next to its own code
         cpSync(
           new URL('./toolbox.sasjslint', import.meta.url),
           path.join(root, 'mock', 'toolbox.sasjslint')
@@ -125,7 +124,7 @@ test('mock web build uses the same selected core tree as the drive', async (t) =
         )
         writeFileSync(
           path.join(root, 'mock', 'driveSeed.mjs'),
-          `import fs from 'node:fs'; export const withServerSeededFiles=(s)=>s; export const withCodeSources=(s, sources)=>{fs.writeFileSync(process.env.DRIVE_PROBE,JSON.stringify({root:sources[0].root,version:JSON.parse(fs.readFileSync(sources[0].root+'/package.json')).version}));throw Error('end of test')}`
+          `import fs from 'node:fs'; import path from 'node:path'; export const withServerSeededFiles=(s)=>s; export const withCodeSources=(s, sources)=>{if(sources[1].root!==path.join(process.env.TEST_ROOT,'sasjsbuild','sas-packages-master')) throw Error('wrong SAS Packages cache'); if(sources[2].additions?.['.sasjslint']!==fs.readFileSync(path.join(process.env.TEST_ROOT,'mock','toolbox.sasjslint'),'utf8')) throw Error('missing toolbox rules'); fs.writeFileSync(process.env.DRIVE_PROBE,JSON.stringify({root:sources[0].root,version:JSON.parse(fs.readFileSync(sources[0].root+'/package.json')).version}));throw Error('end of test')}`
         )
         mkdirSync(path.join(root, 'api', 'src', 'utils'), { recursive: true })
         writeFileSync(
@@ -138,10 +137,10 @@ test('mock web build uses the same selected core tree as the drive', async (t) =
           ),
           '{}'
         )
-        const packages = path.join(root, 'sasjsbuild', 'sas-packages')
+        const packages = path.join(root, 'sasjsbuild', 'sas-packages-master')
         mkdirSync(path.join(packages, 'SPF'), { recursive: true })
         writeFileSync(
-          path.join(root, 'sasjsbuild', 'sas-packages.txt'),
+          path.join(root, 'sasjsbuild', 'sas-packages-master.txt'),
           'fixture'
         )
         const preload = path.join(root, 'commands.cjs')
@@ -157,8 +156,8 @@ child.execSync = (command, options) => {
   if (command.startsWith('npx ') && command.endsWith('--version')) return 'v1.2.3\\n'
   if (command.startsWith('npx ') && command.includes('compile')) {
     if (process.env.TEST_CACHED === 'false') fs.rmSync(path.join(root, 'sasjsbuild'), { recursive: true, force: true })
-    fs.mkdirSync(path.join(root, 'sasjsbuild', 'sas-packages', 'SPF'), { recursive: true })
-    fs.writeFileSync(path.join(root, 'sasjsbuild', 'sas-packages.txt'), 'fixture')
+    fs.mkdirSync(path.join(root, 'sasjsbuild', 'sas-packages-master', 'SPF'), { recursive: true })
+    fs.writeFileSync(path.join(root, 'sasjsbuild', 'sas-packages-master.txt'), 'fixture')
     return ''
   }
   if (command.startsWith('npm pack ')) return realExecSync(command, options)

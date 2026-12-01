@@ -98,7 +98,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // to %end and misindent them even though the packaged server uses 0.7.4.
 // 10.4.1 embeds sas-language 0.8.9, preserving PARMCARDS data and marked
 // delimiters in %bquote / %nrbquote when formatting in the browser host.
-const CLI_VERSION = process.env.SASJS_CLI_VERSION ?? '10.4.1'
+const CLI_VERSION = process.env.SASJS_CLI_VERSION ?? '10.7.0'
 
 const run = (command, cwd = root) => runInShell(command, cwd)
 
@@ -181,9 +181,9 @@ const seeded = withServerSeededFiles(
  * The code the demo's drive carries, at whatever is newest when the site is built.
  *
  * Nothing here is pinned: the macro core follows `@sasjs/core` on npm's `latest`
- * tag, the SAS Packages framework and Paul Canals' toolbox follow their default
- * branches, and the apps below follow their newest releases. A demo that named
- * versions would be describing a library nobody installs today - the daily
+ * tag, the SAS Packages framework follows its master branch, Paul Canals'
+ * toolbox follows its default branch, and the apps follow their newest releases.
+ * A demo that named versions would describe a library nobody installs today - the daily
  * rebuild exists so a release reaches the site without anyone remembering to
  * move a number.
  *
@@ -220,19 +220,20 @@ const fetchWithRetry = async (url, { headers = {}, attempts = 2 } = {}) => {
 }
 
 const fetchSasPackages = async () => {
-  const target = path.join(root, 'sasjsbuild', 'sas-packages')
-  const record = path.join(root, 'sasjsbuild', 'sas-packages.txt')
+  // Keep the master snapshot separate from caches of the old default branch.
+  const target = path.join(root, 'sasjsbuild', 'sas-packages-master')
+  const record = path.join(root, 'sasjsbuild', 'sas-packages-master.txt')
 
   // the record as well as the tree: a build interrupted between the extraction
   // and the write leaves a tree with no version, and the site copy then fails
   if (existsSync(path.join(target, 'SPF')) && existsSync(record))
     return { target, record }
 
-  // the default branch, whatever it points at now
+  // The upstream lint rules were merged on master, not on the default branch.
   const head = JSON.parse(
     (
       await fetchWithRetry(
-        'https://api.github.com/repos/yabwon/SAS_PACKAGES/commits/HEAD',
+        'https://api.github.com/repos/yabwon/SAS_PACKAGES/commits/master',
         {
           headers: process.env.GITHUB_TOKEN
             ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
@@ -267,7 +268,7 @@ const fetchSasPackages = async () => {
 
   writeFileSync(
     record,
-    `yabwon/SAS_PACKAGES ${sha} (default branch at build time)\n`
+    `yabwon/SAS_PACKAGES ${sha} (master branch at build time)\n`
   )
 
   return { target, record }
@@ -421,22 +422,7 @@ const drive = withCodeSources(
       root: toolbox.target,
       // issue templates are the forge's paperwork, not the library
       skip: ['.github/'],
-      // The toolbox carries no rules file of its own, so without this the
-      // nearest one is the drive root's: a project's rules, not a library's.
-      // This file relaxes five of them (trailing spaces, `%mend` naming its
-      // macro, `%macro` parentheses, nested definitions, lower-case macro
-      // names), turns indentation off and raises the line limit from 80 to
-      // 169, because a third-party library keeps its own house style: a
-      // one-space ` * ` comment leader on essentially every line, single
-      // asterisk headers, data lines that run long, and the standalone copies
-      // of its macros defining helpers inside themselves. It narrows
-      // `bannedStrings` to the one default the library never says, and raises
-      // what the root leaves down - `noMacroIfInOpenCode`, `noUnusedLibnames`
-      // with the librefs that outlive their file named, and every rule at
-      // `error` rather than `warn` - so the tree is held to a library's
-      // rules rather than to no rules at all. Nothing re-checks the result:
-      // the tree follows upstream's default branch, so a commit there can
-      // start reporting against this file.
+      // Carry the library-specific rules until upstream includes its own.
       additions: {
         '.sasjslint': readFileSync(
           path.join(root, 'mock', 'toolbox.sasjslint'),
