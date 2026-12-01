@@ -25,6 +25,10 @@ import {
   RunTimeType
 } from '../utils'
 import { debugPage, saveDebugWebout } from '../routes/viya/webJobDebug'
+import {
+  isViyaDebugKeywords,
+  viyaDebugWantsLog
+} from '../routes/viya/viyaDebug'
 import { MulterFile } from '../types/Upload'
 import { TriggerResponse } from '../types'
 import {
@@ -137,11 +141,18 @@ export class STPController {
     const merged = isTier
       ? mergeTierPostVariables(request.query, request.body, program)
       : { ...request.query, ...request.body }
+    const sentDebug = isTier
+      ? merged._debug
+      : (request.query._debug ?? request.body?._debug)
     const vars: ExecutionVars = {
       ...merged,
-      _debug: parseDebugValue(
-        isTier ? merged._debug : (request.query._debug ?? request.body?._debug)
-      )
+      // A Viya web job is handed a keyword list (`log,results`) as the text it
+      // was sent, the way JES and Compute hand it over. Every other tier keeps
+      // the normalised number its macros compare against.
+      _debug:
+        (request as any)[viyaWebJobRequest] && isViyaDebugKeywords(sentDebug)
+          ? sentDebug
+          : parseDebugValue(sentDebug)
     }
     const registered = (request as any)[viyaWebDefinition]
     if (registered) vars._program = registered.selector
@@ -197,8 +208,10 @@ const execute = async (
     if ((req as any)[viyaWebJobRequest] && runTime !== RunTimeType.JS)
       throw new Error('Only local JS programs are supported by this mock.')
 
+    // the debug page: asked for by level, or by a keyword list naming the log
     const viyaDebug =
-      Boolean((req as any)[viyaWebJobRequest]) && vars._debug === 131
+      Boolean((req as any)[viyaWebJobRequest]) &&
+      (vars._debug === 131 || viyaDebugWantsLog(vars._debug))
     const { result, httpHeaders, log, failureReason } =
       await new ExecutionController().executeFile({
         programPath: codePath,

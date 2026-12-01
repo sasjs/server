@@ -2,9 +2,9 @@ import express from 'express'
 import {
   executeProgramRawValidation,
   parseDebugValue,
-  triggerProgramValidation,
-  ModeType
+  triggerProgramValidation
 } from '../../utils'
+import { viyaWebDebugRefused } from '../viya/viyaDebug'
 import { STPController } from '../../controllers/'
 import { FileUploadController } from '../../controllers/internal'
 import { viyaWebJobRequest } from '../../utils/tierPostVariables'
@@ -81,10 +81,7 @@ stpRouter.post(
               '_form',
               '_prompts'
             ].includes(name.toLowerCase()) ||
-            (name.toLowerCase() === '_debug' &&
-              value !== '' &&
-              value !== '0' &&
-              (value !== '131' || process.env.MODE !== ModeType.Desktop)) ||
+            (name.toLowerCase() === '_debug' && viyaWebDebugRefused(value)) ||
             (name.toLowerCase() === '_action' && value !== 'execute')
         )
       ) {
