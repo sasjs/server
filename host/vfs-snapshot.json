@@ -2,7 +2,7 @@
   "format": 1,
   "sharded": true,
   "boot": 0,
-  "files": 752,
+  "files": 753,
   "entries": {
     "/sasjs/drive/files/.sasjslint": {
       "shard": 0,
@@ -207,6 +207,10 @@
     "/sasjs/drive/files/code/sas-packages/.gitignore": {
       "shard": 0,
       "bytes": 12
+    },
+    "/sasjs/drive/files/code/sas-packages/.sasjslint": {
+      "shard": 0,
+      "bytes": 1246
     },
     "/sasjs/drive/files/code/sas-packages/LICENSE": {
       "shard": 0,
@@ -3017,8 +3021,8 @@
     {
       "id": 0,
       "file": "host/vfs-snapshot-0.json",
-      "bytes": 193876,
-      "files": 56
+      "bytes": 195122,
+      "files": 57
     },
     {
       "id": 1,

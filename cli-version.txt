@@ -1,1 +1,1 @@
-@sasjs/cli 10.4.1 (resolved from 10.4.1 at build time)
+@sasjs/cli 10.7.0 (resolved from 10.7.0 at build time)

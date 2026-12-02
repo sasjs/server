@@ -1,4 +1,4 @@
-/* @sasjs/api 0.50.0 - the SASjs Server API, for a service worker. https://github.com/sasjs/api */
+/* @sasjs/api 0.52.1 - the SASjs Server API, for a service worker. https://github.com/sasjs/api */
 "use strict";
 var SASjsApi = (() => {
   var __defProp = Object.defineProperty;
@@ -1049,17 +1049,17 @@ var SASjsApi = (() => {
       }
     }
     children(path) {
-      const prefix = path === "/" ? "/" : path + "/";
+      const prefix2 = path === "/" ? "/" : path + "/";
       const files = [];
       const folders = [];
       for (const candidate of this.files.keys()) {
-        if (!candidate.startsWith(prefix)) continue;
-        const rest = candidate.slice(prefix.length);
+        if (!candidate.startsWith(prefix2)) continue;
+        const rest = candidate.slice(prefix2.length);
         if (rest && !rest.includes("/")) files.push(rest);
       }
       for (const candidate of this.folders) {
-        if (!candidate.startsWith(prefix)) continue;
-        const rest = candidate.slice(prefix.length);
+        if (!candidate.startsWith(prefix2)) continue;
+        const rest = candidate.slice(prefix2.length);
         if (rest && !rest.includes("/")) folders.push(rest);
       }
       return { files: files.sort(), folders: folders.sort() };
@@ -1095,12 +1095,12 @@ var SASjsApi = (() => {
     }
     async remove(path) {
       if (this.files.delete(path)) return;
-      const prefix = path === "/" ? "/" : path + "/";
+      const prefix2 = path === "/" ? "/" : path + "/";
       for (const candidate of [...this.files.keys()]) {
-        if (candidate.startsWith(prefix)) this.files.delete(candidate);
+        if (candidate.startsWith(prefix2)) this.files.delete(candidate);
       }
       for (const candidate of [...this.folders]) {
-        if (candidate === path || candidate.startsWith(prefix))
+        if (candidate === path || candidate.startsWith(prefix2))
           this.folders.delete(candidate);
       }
     }
@@ -1113,10 +1113,10 @@ var SASjsApi = (() => {
         this.files.set(to, copy);
         return;
       }
-      const prefix = from + "/";
+      const prefix2 = from + "/";
       const moves = [];
       for (const [candidate, value] of this.files) {
-        if (candidate.startsWith(prefix))
+        if (candidate.startsWith(prefix2))
           moves.push([candidate, to + candidate.slice(from.length), value]);
       }
       for (const [source] of moves) this.files.delete(source);
@@ -1125,7 +1125,7 @@ var SASjsApi = (() => {
         this.files.set(destination, value);
       }
       for (const candidate of [...this.folders]) {
-        if (candidate === from || candidate.startsWith(prefix)) {
+        if (candidate === from || candidate.startsWith(prefix2)) {
           this.folders.delete(candidate);
           this.folders.add(to + candidate.slice(from.length));
         }
@@ -3787,14 +3787,14 @@ var SASjsApi = (() => {
   var compiled = ROUTES.filter((route) => route.path.includes("{")).map(
     (route) => {
       const keys = [];
-      const pattern = route.path.split("/").map((segment) => {
+      const pattern2 = route.path.split("/").map((segment) => {
         if (segment.startsWith("{") && segment.endsWith("}")) {
           keys.push(segment.slice(1, -1));
           return "([^/]+)";
         }
         return escape(segment);
       }).join("/");
-      return { route, keys, regex: new RegExp("^" + pattern + "/?$", "i") };
+      return { route, keys, regex: new RegExp("^" + pattern2 + "/?$", "i") };
     }
   );
   var exact = /* @__PURE__ */ new Map();
@@ -5407,6 +5407,17 @@ var SASjsApi = (() => {
   // src/viya/declared.ts
   var DECLARED = [
     {
+      id: "GET /compute/sessions/{}/jobs/{}/log",
+      method: "GET",
+      path: "/compute/sessions/{}/jobs/{}/log",
+      steps: [],
+      statuses: [200, 400, 404],
+      queries: ["start", "limit"],
+      request: { queries: ["start", "limit"], body: void 0 },
+      shape: void 0,
+      declared: "The CLI follows the job log link directly and pages it; the adapter capture reads the different /log/content operation. SAS Compute documents this as a collection of log line objects."
+    },
+    {
       id: "GET /compute/sessions/{}/filerefs/_webout/content",
       method: "GET",
       path: "/compute/sessions/{}/filerefs/_webout/content",
@@ -5522,7 +5533,8 @@ var SASjsApi = (() => {
 
   // src/viya/overlay.ts
   var NEEDS_AUTH = "The token endpoint is answered by the host that mounts the emulator, which owns the token port.";
-  var NEEDS_JOBS = "The emulator answers the compute and content families; the job definitions a deploy creates and the executions a run submits are not modelled yet.";
+  var NEEDS_JOBS = "The emulator stores job definitions but does not model job executions.";
+  var SESSION_VARIABLE_REFUSAL = "GET /compute/sessions/{}/variables/{} is not emulated. The emulator does not model session variables; the client reads these only to log the pid of a job it is about to submit (SYSJOBID), and any name it asks for is refused here rather than answered with a value the emulator did not run.";
   var VIYA_OVERLAY = {
     // answered here
     "POST /folders/folders": { implemented: true },
@@ -5549,6 +5561,7 @@ var SASjsApi = (() => {
     "DELETE /compute/sessions/{}": { implemented: true },
     "POST /compute/sessions/{}/jobs": { implemented: true },
     "GET /compute/sessions/{}/jobs/{}": { implemented: true },
+    "GET /compute/sessions/{}/jobs/{}/log": { implemented: true },
     "GET /compute/sessions/{}/jobs/{}/log/content": { implemented: true },
     "GET /compute/sessions/{}/jobs/{}/state": { implemented: true },
     "GET /compute/sessions/{}/state": { implemented: true },
@@ -5558,19 +5571,9 @@ var SASjsApi = (() => {
     "PATCH /files/files/{}": { implemented: true },
     "GET /files/files/{}/content": { implemented: true },
     "PUT /files/files/{}/content": { implemented: true },
-    // declined: the job family needs a job service
-    //
-    // A capture describes what the estate answers on the deploy-and-run path, and
-    // the emulator does not answer that path yet: a client that deploys a service
-    // pack against an emulated estate stops here, with a reason rather than a 404.
-    "POST /jobDefinitions/definitions": {
-      implemented: false,
-      reason: NEEDS_JOBS
-    },
-    "GET /jobDefinitions/definitions/{}": {
-      implemented: false,
-      reason: NEEDS_JOBS
-    },
+    // Definition persistence does not implement job execution.
+    "POST /jobDefinitions/definitions": { implemented: true },
+    "GET /jobDefinitions/definitions/{}": { implemented: true },
     "POST /jobExecution/jobs": { implemented: false, reason: NEEDS_JOBS },
     "GET /jobExecution/jobs/{}": { implemented: false, reason: NEEDS_JOBS },
     "GET /jobExecution/jobs/{}/state": { implemented: false, reason: NEEDS_JOBS },
@@ -5579,11 +5582,8 @@ var SASjsApi = (() => {
       implemented: false,
       reason: "The emulator answers compute contexts from its seed; the launcher list a client falls back to is not modelled, and nothing on the emulated path asks for it."
     },
-    // declined: session variables are not modelled
-    "GET /compute/sessions/{}/variables/{}": {
-      implemented: false,
-      reason: "The emulator does not model session variables; the client reads these only to log the pid of a job it is about to submit (SYSJOBID), and any name it asks for is refused here rather than answered with a value the emulator did not run."
-    },
+    // Default refusal, with an explicit host opt-in for a synthetic SYSJOBID.
+    "GET /compute/sessions/{}/variables/{}": { implemented: true },
     // declined: the host owns the token port
     "POST /SASLogon/oauth/token": { implemented: false, reason: NEEDS_AUTH },
     // declared, not captured: the webout an application's service returns
@@ -5770,7 +5770,7 @@ var SASjsApi = (() => {
   };
 
   // src/viya/compute.ts
-  var DEFAULT_CONTEXT_NAME = "SAS Job Execution compute context";
+  var DEFAULT_CONTEXT_NAME = "SASjs Mock context";
   var EMULATED_CONTEXT_ID = idFor("emulated-context", "context");
   var relLinks = (type, rels) => rels.map(([rel, href]) => ({ href, uri: href, rel, method: "GET", type }));
   var linksFor = (uri, type, collection2 = false, itemType = false) => [
@@ -5799,9 +5799,16 @@ var SASjsApi = (() => {
   ];
   var estateOf = (services) => estateFor(estateKeyOf(services.viya), seedOf(services.viya));
   var contextNameFrom = (filter) => {
-    if (!filter) return DEFAULT_CONTEXT_NAME;
-    const match = /name\s*,\s*'([^']*)'|name\s*,\s*"([^"]*)"/i.exec(filter);
-    return match?.[1] ?? match?.[2] ?? DEFAULT_CONTEXT_NAME;
+    if (filter === void 0) return DEFAULT_CONTEXT_NAME;
+    const match = typeof filter === "string" ? /^\s*eq\(\s*name\s*,\s*(?:'([^'\\]*)'|"([^"\\]*)")\s*\)\s*$/.exec(
+      filter
+    ) : null;
+    if (!match)
+      throw new ApiError(
+        400,
+        'Unsupported compute context filter. Use eq(name, "...").'
+      );
+    return match[1] ?? match[2];
   };
   var contextBody = (name, caller) => ({
     id: EMULATED_CONTEXT_ID,
@@ -5869,7 +5876,7 @@ var SASjsApi = (() => {
       state: job.state,
       creationTimeStamp: job.creationTimeStamp,
       ...job.completedTimeStamp ? { completedTimeStamp: job.completedTimeStamp } : {},
-      jobConditionCode: 0,
+      jobConditionCode: job.jobConditionCode ?? 0,
       stateElapsedTime: 1,
       listingStatistics: {
         lineCount: job.log.length,
@@ -5912,24 +5919,37 @@ var SASjsApi = (() => {
     return job;
   };
   var segmentsOf = (params) => params.segments;
+  var validCodeLines = (lines) => {
+    for (let i = 0; i < lines.length; i++)
+      if (typeof lines[i] !== "string") return false;
+    return true;
+  };
   var COMPUTE_HANDLERS = {
     "GET /compute/contexts": async ({ request }) => {
-      const limit = Number(request.query?.limit ?? 0) || 0;
+      if (request.query?.sortBy !== void 0)
+        throw new ApiError(400, "Unsupported compute context sortBy.");
+      const limitText = request.query?.limit;
+      const startText = request.query?.start;
+      const limitValue = limitText === void 0 ? "10" : limitText;
+      const startValue = startText === void 0 ? "0" : startText;
+      if (typeof startValue !== "string" || typeof limitValue !== "string" || !/^\d+$/.test(startValue) || !/^\d+$/.test(limitValue) || !Number.isSafeInteger(Number(startValue)) || !Number.isSafeInteger(Number(limitValue)))
+        throw new ApiError(
+          400,
+          "Unsupported compute context pagination. Use non-negative integers for start and limit."
+        );
+      const start = Number(startValue);
+      const limit = Number(limitValue);
+      const matches = contextNameFrom(request.query?.filter) === DEFAULT_CONTEXT_NAME ? [contextBody(DEFAULT_CONTEXT_NAME, callerId(request.subject))] : [];
       return {
         status: 200,
         body: {
           accept: "application/json",
           name: "contexts",
-          start: 0,
+          start,
           limit,
-          count: 1,
+          count: matches.length,
           version: 2,
-          items: [
-            contextBody(
-              contextNameFrom(request.query?.filter),
-              callerId(request.subject)
-            )
-          ],
+          items: matches.slice(start, start + limit),
           links: linksFor(
             "/compute/contexts",
             "application/vnd.sas.compute.context",
@@ -5965,6 +5985,35 @@ var SASjsApi = (() => {
         )
       };
     },
+    "GET /compute/sessions/{}/variables/{}": async ({
+      services,
+      params,
+      request
+    }) => {
+      if (services.viya?.mockSysjobid !== true)
+        throw new ApiError(501, SESSION_VARIABLE_REFUSAL, {
+          message: SESSION_VARIABLE_REFUSAL
+        });
+      if (request.subject === void 0 && request.token !== void 0)
+        throw new ApiError(401, "A valid caller is required.");
+      const [sessionId, name] = segmentsOf(params);
+      const session = sessionOf(services, sessionId, request.subject);
+      if (name !== "SYSJOBID")
+        throw new ApiError(501, SESSION_VARIABLE_REFUSAL, {
+          message: SESSION_VARIABLE_REFUSAL
+        });
+      const uri = `/compute/sessions/${encodeURIComponent(session.id)}/variables/SYSJOBID`;
+      return {
+        status: 200,
+        body: {
+          name: "SYSJOBID",
+          value: `mock-${session.id}`,
+          scope: "AUTOMATIC",
+          version: 1,
+          links: linksFor(uri, "application/vnd.sas.compute.session.variable")
+        }
+      };
+    },
     "GET /compute/sessions/{}/state": async ({ services, params, request }) => {
       sessionOf(services, params.id, request.subject);
       return { status: 200, body: "idle" };
@@ -5976,8 +6025,21 @@ var SASjsApi = (() => {
     },
     "POST /compute/sessions/{}/jobs": async ({ services, params, request }) => {
       const session = sessionOf(services, params.id, request.subject);
-      const body = request.body ?? {};
-      const job = estateOf(services).submit(session, body);
+      const input = request.body === void 0 ? {} : request.body;
+      if (!input || typeof input !== "object" || Array.isArray(input))
+        throw new ApiError(
+          400,
+          "Compute job code must be a string or an array of strings."
+        );
+      const body = input;
+      const code = body.code;
+      if (code !== void 0 && typeof code !== "string" && (!Array.isArray(code) || !validCodeLines(code)))
+        throw new ApiError(
+          400,
+          "Compute job code must be a string or an array of strings."
+        );
+      const program = code ?? "";
+      const job = estateOf(services).submit(session, { ...body, code: program });
       const execute = services.viya?.execute;
       if (!execute) {
         job.state = "completed";
@@ -5987,13 +6049,14 @@ var SASjsApi = (() => {
       job.state = "running";
       job.log = [];
       void execute({
-        program: body.code ?? "",
+        program,
         variables: body.variables,
         name: body.name,
         sessionId: session.id
       }).then((ran) => {
         job.log = ran.log.split("\n");
         job.state = ran.state ?? "completed";
+        job.jobConditionCode = ran.jobConditionCode;
         if (ran.webout !== void 0) job.webout = ran.webout;
         job.completedTimeStamp = (/* @__PURE__ */ new Date()).toISOString();
       }).catch((error) => {
@@ -6042,6 +6105,51 @@ var SASjsApi = (() => {
       return {
         status: 200,
         body: jobOf(services, sessionId, jobId, request.subject).state
+      };
+    },
+    // The collection is a separate CLI call from the adapter's /log/content.
+    "GET /compute/sessions/{}/jobs/{}/log": async ({
+      services,
+      params,
+      request
+    }) => {
+      const [sessionId, jobId] = segmentsOf(params);
+      const job = jobOf(services, sessionId, jobId, request.subject);
+      const start = request.query?.start;
+      const limit = request.query?.limit;
+      const startValue = start === void 0 ? "0" : start;
+      const limitValue = limit === void 0 ? "10" : limit;
+      if (typeof startValue !== "string" || typeof limitValue !== "string" || !/^\d+$/.test(startValue) || !/^\d+$/.test(limitValue) || !Number.isSafeInteger(Number(startValue)) || !Number.isSafeInteger(Number(limitValue)) || Number(limitValue) > 2147483647)
+        throw new ApiError(400, "Unsupported job log pagination.");
+      if (request.query?.type !== void 0 || request.query?.timeout !== void 0)
+        throw new ApiError(
+          400,
+          "Job log type and timeout are not supported by the emulator."
+        );
+      const offset = Number(startValue);
+      const pageSize = Number(limitValue);
+      const uri = `/compute/sessions/${job.sessionId}/jobs/${job.id}/log`;
+      return {
+        status: 200,
+        body: {
+          accept: "application/json",
+          name: "log",
+          start: offset,
+          limit: pageSize,
+          count: job.log.length,
+          version: 2,
+          items: job.log.slice(offset, offset + pageSize).map((line) => ({ line, type: "NOTE", version: 2 })),
+          links: [
+            {
+              href: uri,
+              uri,
+              rel: "self",
+              method: "GET",
+              type: "application/vnd.sas.collection",
+              itemType: "application/vnd.sas.compute.log.line"
+            }
+          ]
+        }
       };
     },
     "GET /compute/sessions/{}/jobs/{}/log/content": async ({
@@ -6449,6 +6557,116 @@ var SASjsApi = (() => {
     }
   };
 
+  // src/viya/job-definitions.ts
+  var prefix = ".sasjs-viya-job-";
+  var fileName = (id) => `${prefix}${id}.json`;
+  var pattern = /^\.sasjs-viya-job-([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\.json$/;
+  var isJobDefinitionFileName = (name) => pattern.test(name);
+  var definitionFromFile = async (drive, folder, name) => {
+    const match = pattern.exec(name);
+    if (!match) return void 0;
+    const { contents } = await drive.read(
+      `${folder}/${name}`.replace(/\/{2,}/g, "/")
+    );
+    if (typeof contents !== "string") return void 0;
+    try {
+      const value = JSON.parse(contents);
+      if (!value || value.id !== match[1] || typeof value.name !== "string" || typeof value.code !== "string" || typeof value.type !== "string" || !Array.isArray(value.parameters) || !Array.isArray(value.links))
+        return void 0;
+      return value;
+    } catch {
+      return void 0;
+    }
+  };
+  var allNodes = (root) => [
+    root,
+    ...root.children.flatMap(allNodes)
+  ];
+  var JOB_DEFINITION_HANDLERS = {
+    "POST /jobDefinitions/definitions": async ({ services, request }) => {
+      if (services.viya?.allowUntransactionalJobDefinitionCreation !== true)
+        throw new ApiError(
+          501,
+          "Job definition creation requires an isolated host opt-in; Drive mutations are not transactional."
+        );
+      const body = request.body;
+      if (!body || typeof body.name !== "string" || !body.name || body.name === "." || body.name === ".." || /[/\\\u0000-\u001f]/.test(body.name) || typeof body.type !== "string" || typeof body.code !== "string" || !Array.isArray(body.parameters))
+        throw new ApiError(400, "A name, type, code and parameters are required.");
+      const parameters = Array.from(
+        body.parameters,
+        (item) => {
+          const param = item;
+          if (!param || typeof param.name !== "string" || typeof param.type !== "string" || typeof param.defaultValue !== "string" || param.required !== void 0 && typeof param.required !== "boolean")
+            throw new ApiError(400, "Invalid job parameter.");
+          return {
+            name: param.name,
+            type: param.type,
+            defaultValue: param.defaultValue,
+            required: param.required ?? false,
+            version: 1
+          };
+        }
+      );
+      const parent = request.query?.parentFolderUri;
+      const match = typeof parent === "string" ? parent.match(/^\/folders\/folders\/([^/]+)$/) : void 0;
+      if (!match) throw new ApiError(400, "A parent folder URI is required.");
+      const drive = services.drive;
+      const nodes = allNodes((await drive.tree("/")).tree);
+      const folder = nodes.find(
+        (node) => node.isFolder && idFor(node.relativePath) === match[1]
+      );
+      if (!folder) throw new ApiError(404, "Parent folder not found.");
+      const listing = await drive.list(folder.relativePath);
+      const existing = await Promise.all(
+        listing.files.map(
+          (name) => definitionFromFile(drive, folder.relativePath, name)
+        )
+      );
+      if (existing.some((definition2) => definition2?.name === body.name))
+        throw new ApiError(409, "Job definition already exists.");
+      const id = newUuidV4();
+      const uri = `/jobDefinitions/definitions/${id}`;
+      const caller = callerId(request.subject);
+      const definition = {
+        id,
+        name: body.name,
+        type: body.type,
+        code: body.code,
+        parameters,
+        version: 1,
+        createdBy: caller,
+        modifiedBy: caller,
+        creationTimeStamp: EMULATED_NOW,
+        modifiedTimeStamp: EMULATED_NOW,
+        links: [
+          {
+            href: uri,
+            uri,
+            rel: "self",
+            method: "GET",
+            type: "application/vnd.sas.job.definition"
+          }
+        ]
+      };
+      await drive.save(
+        `${folder.relativePath}/${fileName(id)}`.replace(/\/{2,}/g, "/"),
+        JSON.stringify(definition)
+      );
+      return { status: 201, body: definition };
+    },
+    "GET /jobDefinitions/definitions/{}": async ({ services, params }) => {
+      const name = fileName(params.id);
+      if (!pattern.test(name))
+        throw new ApiError(404, "Job definition not found.");
+      const nodes = allNodes((await services.drive.tree("/")).tree);
+      const node = nodes.find((item) => !item.isFolder && item.name === name);
+      const folder = node?.relativePath.slice(0, -(name.length + 1)) || "/";
+      const definition = node && await definitionFromFile(services.drive, folder, name);
+      if (!definition) throw new ApiError(404, "Job definition not found.");
+      return { status: 200, body: definition };
+    }
+  };
+
   // src/viya/service.ts
   var linksFor2 = (uri, collection2 = false) => {
     const self = {
@@ -6519,17 +6737,17 @@ var SASjsApi = (() => {
   var RECYCLE_BIN_ALIAS = "/folders/folders/@myRecycleBin";
   var isRecycleBin = (uri) => !!uri && (uri === RECYCLE_BIN_ALIAS || uri.endsWith(`/${idFor("@myRecycleBin")}`));
   var pathForId = async (drive, id) => {
-    const walk2 = (node) => {
-      if (node.isFolder && idFor(node.relativePath) === id)
-        return node.relativePath;
-      for (const child of node.children) {
-        const hit = walk2(child);
-        if (hit) return hit;
+    const walk2 = async (path2) => {
+      if (idFor(path2) === id) return path2;
+      const { folders } = await drive.list(path2);
+      for (const name of folders) {
+        const child = path2 === "/" ? `/${name}` : `${path2}/${name}`;
+        const hit = await walk2(child);
+        if (hit !== void 0) return hit;
       }
       return void 0;
     };
-    const { tree } = await drive.tree("/");
-    const path = walk2(tree);
+    const path = await walk2("/");
     if (!path)
       throw new ApiError(
         404,
@@ -6642,13 +6860,15 @@ var SASjsApi = (() => {
     "GET /folders/folders/{}/members": async ({ services, params, request }) => {
       const drive = requireDrive(services);
       const limit = Number(request.query?.limit ?? 0) || 0;
+      const requestedStart = Number(request.query?.start ?? 0);
+      const start = Number.isSafeInteger(requestedStart) && requestedStart > 0 ? requestedStart : 0;
       if (params.id === idFor("@myRecycleBin"))
         return {
           status: 200,
           body: {
             accept: "application/json",
             name: "members",
-            start: 0,
+            start,
             // the query value is echoed as the sibling branch echoes it: a caller
             // that asked for five and is told zero cannot tell what happened
             limit,
@@ -6661,6 +6881,13 @@ var SASjsApi = (() => {
       const path = await pathForId(drive, params.id);
       const listing = await drive.list(path);
       const caller = callerId(request.subject);
+      const canReadMetadata = services.viya?.readJobDefinitionMetadata !== false;
+      const definitions = canReadMetadata ? await Promise.all(
+        listing.files.map((name) => definitionFromFile(drive, path, name))
+      ) : [];
+      const definitionByFile = new Map(
+        listing.files.map((name, index) => [name, definitions[index]])
+      );
       const items = [
         ...listing.folders.map((name) => ({
           id: idFor(`${path}/${name}`.replace(/\/{2,}/g, "/")),
@@ -6677,7 +6904,9 @@ var SASjsApi = (() => {
             `/folders/folders/${idFor(`${path}/${name}`.replace(/\/{2,}/g, "/"))}`
           )
         })),
-        ...listing.files.map((name) => ({
+        ...listing.files.filter(
+          (name) => !definitionByFile.get(name) && (canReadMetadata || !isJobDefinitionFileName(name))
+        ).map((name) => ({
           id: idFor(`${path}/${name}`.replace(/\/{2,}/g, "/"), "file"),
           name,
           type: "file",
@@ -6693,15 +6922,43 @@ var SASjsApi = (() => {
           links: linksFor2(
             `/files/files/${idFor(`${path}/${name}`.replace(/\/{2,}/g, "/"), "file")}`
           )
-        }))
+        })),
+        ...definitions.filter((definition) => definition !== void 0).map((definition) => {
+          const uri = `/jobDefinitions/definitions/${definition.id}`;
+          return {
+            id: definition.id,
+            name: definition.name,
+            // The captured member identifies its relationship separately from
+            // the resource kind. Other links remain emulated, not estate parity.
+            type: "child",
+            contentType: "jobDefinition",
+            version: 1,
+            createdBy: definition.createdBy,
+            modifiedBy: definition.modifiedBy,
+            creationTimeStamp: definition.creationTimeStamp,
+            modifiedTimeStamp: definition.modifiedTimeStamp,
+            parentFolderUri: `/folders/folders/${idFor(path)}`,
+            added: definition.creationTimeStamp,
+            uri,
+            links: [
+              {
+                href: uri,
+                uri,
+                rel: "getResource",
+                method: "GET",
+                type: "application/vnd.sas.summary"
+              }
+            ]
+          };
+        })
       ];
-      const page = limit > 0 ? items.slice(0, limit) : items;
+      const page = limit > 0 ? items.slice(start, start + limit) : items.slice(start);
       return {
         status: 200,
         body: {
           accept: "application/json",
           name: "members",
-          start: 0,
+          start,
           limit: limit || page.length,
           count: page.length,
           version: 2,
@@ -6751,7 +7008,8 @@ var SASjsApi = (() => {
     },
     ...COMPUTE_HANDLERS,
     ...FILE_HANDLERS,
-    ...IDENTITY_HANDLERS
+    ...IDENTITY_HANDLERS,
+    ...JOB_DEFINITION_HANDLERS
   };
 
   // src/viya/dispatch.ts
@@ -6821,6 +7079,8 @@ var SASjsApi = (() => {
           message: `${found.operation.id} is not emulated. ${entry.reason ?? ""}`.trim()
         }
       };
+    if (found.operation.id === "GET /compute/sessions/{}/variables/{}" && services.viya?.mockSysjobid !== true)
+      return { status: 501, headers, body: { message: SESSION_VARIABLE_REFUSAL } };
     const handler = VIYA_HANDLERS[found.operation.id];
     if (!handler)
       return {
@@ -10259,10 +10519,10 @@ var SASjsApi = (() => {
       return file;
     });
   };
-  var checkLogFileName = (fileName) => {
-    if (!fileName || fileName.includes("/") || fileName.includes("\\") || fileName.split(/[\\/]/).pop() !== fileName || !fileName.toLowerCase().endsWith(".log"))
+  var checkLogFileName = (fileName2) => {
+    if (!fileName2 || fileName2.includes("/") || fileName2.includes("\\") || fileName2.split(/[\\/]/).pop() !== fileName2 || !fileName2.toLowerCase().endsWith(".log"))
       throw new ApiError(400, "Invalid log file name.");
-    return fileName;
+    return fileName2;
   };
   var logLines = (lines) => {
     if (lines === void 0 || lines === null || lines === "")
@@ -10291,8 +10551,8 @@ var SASjsApi = (() => {
     async logs() {
       return normaliseLogFiles(await reports.logs());
     },
-    async logTail(fileName, lines) {
-      const name = checkLogFileName(fileName);
+    async logTail(fileName2, lines) {
+      const name = checkLogFileName(fileName2);
       const tail = await reports.logTail(name, logLines(lines));
       if (tail === void 0) throw new ApiError(404, "Log file not found.");
       return normaliseLogTail(tail);
@@ -12700,7 +12960,7 @@ var SASjsApi = (() => {
       admin: createAdminService({
         diagnostics: async () => CORPUS_DIAGNOSTICS,
         logs: async () => [CORPUS_LOG],
-        logTail: async (fileName) => fileName === CORPUS_LOG.name ? CORPUS_LOG_TAIL : void 0
+        logTail: async (fileName2) => fileName2 === CORPUS_LOG.name ? CORPUS_LOG_TAIL : void 0
       }),
       directory: createDirectoryService(identity, CORPUS_DIRECTORY),
       identity: createIdentityService(identity),

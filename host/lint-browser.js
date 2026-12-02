@@ -29,9 +29,9 @@
     mod
   ));
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/asyncForEach.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/asyncForEach.js
   var require_asyncForEach = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/asyncForEach.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/asyncForEach.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -72,9 +72,9 @@
     }
   });
 
-  // ../../../../../tmp/sasjs-lint-ySj4wr/path.js
+  // ../../../../../tmp/sasjs-lint-90H27Q/path.js
   var require_path = __commonJS({
-    "../../../../../tmp/sasjs-lint-ySj4wr/path.js"(exports, module) {
+    "../../../../../tmp/sasjs-lint-90H27Q/path.js"(exports, module) {
       var SEP = String.fromCharCode(92);
       var clean = (value) => String(value).split(SEP).join("/").replace(/\/+/g, "/");
       var strip = (value) => clean(value).replace(/\/+$/, "");
@@ -112,9 +112,9 @@
     }
   });
 
-  // ../../../../../tmp/sasjs-lint-ySj4wr/os.js
+  // ../../../../../tmp/sasjs-lint-90H27Q/os.js
   var require_os = __commonJS({
-    "../../../../../tmp/sasjs-lint-ySj4wr/os.js"(exports, module) {
+    "../../../../../tmp/sasjs-lint-90H27Q/os.js"(exports, module) {
       module.exports = {
         homedir: () => "/",
         platform: () => "browser",
@@ -124,33 +124,33 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/Diagnostic.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/Diagnostic.js
   var require_Diagnostic = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/Diagnostic.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/Diagnostic.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/FormatResult.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/FormatResult.js
   var require_FormatResult = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/FormatResult.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/FormatResult.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/FormatOptions.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/FormatOptions.js
   var require_FormatOptions = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/FormatOptions.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/FormatOptions.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/KeywordCase.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/KeywordCase.js
   var require_KeywordCase = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/KeywordCase.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/KeywordCase.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.KEYWORD_CASES = void 0;
@@ -158,17 +158,17 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/LintRule.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/LintRule.js
   var require_LintRule = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/LintRule.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/LintRule.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/LintRuleType.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/LintRuleType.js
   var require_LintRuleType = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/LintRuleType.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/LintRuleType.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.LintRuleType = void 0;
@@ -181,9 +181,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/Severity.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/Severity.js
   var require_Severity = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/Severity.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/Severity.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.Severity = void 0;
@@ -196,17 +196,17 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/Macro.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/Macro.js
   var require_Macro = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/Macro.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/Macro.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/index.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/index.js
   var require_types = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/index.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/index.js"(exports) {
       "use strict";
       var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k2, k22) {
         if (k22 === void 0) k22 = k2;
@@ -237,9 +237,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/LineEndings.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/LineEndings.js
   var require_LineEndings = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/LineEndings.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/LineEndings.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.LineEndings = void 0;
@@ -252,9 +252,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/splitLines.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/splitLines.js
   var require_splitLines = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/splitLines.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/splitLines.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.splitLines = void 0;
@@ -263,9 +263,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getPosition.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getPosition.js
   var require_getPosition = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getPosition.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getPosition.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.getPosition = void 0;
@@ -283,9 +283,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getSeverity.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getSeverity.js
   var require_getSeverity = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getSeverity.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getSeverity.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.getSeverity = void 0;
@@ -297,9 +297,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/hasDoxygenHeader.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/hasDoxygenHeader.js
   var require_hasDoxygenHeader = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/hasDoxygenHeader.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/hasDoxygenHeader.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.hasDoxygenHeader = void 0;
@@ -458,9 +458,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/escapeRegExp.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/escapeRegExp.js
   var require_escapeRegExp = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/escapeRegExp.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/escapeRegExp.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.escapeRegExp = void 0;
@@ -469,9 +469,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getColumnNumber.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getColumnNumber.js
   var require_getColumnNumber = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getColumnNumber.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getColumnNumber.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.getColumnNumber = void 0;
@@ -488,9 +488,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/maskingFunction.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/maskingFunction.js
   var require_maskingFunction = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/maskingFunction.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/maskingFunction.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.maskedArgumentEnd = exports.maskingFunctionStart = exports.argumentTextFunctionNames = exports.quotingFunctionNames = exports.callScannerMaskingFunctionStart = exports.maskingFunctionNames = exports.dataMaskingFunctionNames = void 0;
@@ -521,9 +521,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/trimComments.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/trimComments.js
   var require_trimComments = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/trimComments.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/trimComments.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.trimComments = void 0;
@@ -579,9 +579,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/parseMacros.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/parseMacros.js
   var require_parseMacros = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/parseMacros.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/parseMacros.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.parseMacros = void 0;
@@ -735,9 +735,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/hasMacroNameInMend.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/hasMacroNameInMend.js
   var require_hasMacroNameInMend = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/hasMacroNameInMend.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/hasMacroNameInMend.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.hasMacroNameInMend = void 0;
@@ -843,9 +843,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getIndex.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getIndex.js
   var require_getIndex = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getIndex.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getIndex.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.getIndex = void 0;
@@ -865,9 +865,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/hasMacroParentheses.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/hasMacroParentheses.js
   var require_hasMacroParentheses = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/hasMacroParentheses.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/hasMacroParentheses.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.hasMacroParentheses = void 0;
@@ -937,9 +937,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/lineEndings.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/lineEndings.js
   var require_lineEndings = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/lineEndings.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/lineEndings.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.lineEndings = void 0;
@@ -1019,9 +1019,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/minMacroNameLength.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/minMacroNameLength.js
   var require_minMacroNameLength = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/minMacroNameLength.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/minMacroNameLength.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.minMacroNameLength = void 0;
@@ -1107,9 +1107,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/parseMacroCalls.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/parseMacroCalls.js
   var require_parseMacroCalls = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/parseMacroCalls.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/parseMacroCalls.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.parseMacroCalls = void 0;
@@ -1327,9 +1327,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noMacroIfInOpenCode.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noMacroIfInOpenCode.js
   var require_noMacroIfInOpenCode = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noMacroIfInOpenCode.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noMacroIfInOpenCode.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noMacroIfInOpenCode = void 0;
@@ -1378,9 +1378,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/sasMacros.generated.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/sasMacros.generated.js
   var require_sasMacros_generated = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/sasMacros.generated.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/sasMacros.generated.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.sasMacros = void 0;
@@ -1512,9 +1512,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/sasMacros.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/sasMacros.js
   var require_sasMacros = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/sasMacros.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/sasMacros.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.isSasMacro = exports.sasMacros = void 0;
@@ -1525,9 +1525,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/parseMacroCallArguments.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/parseMacroCallArguments.js
   var require_parseMacroCallArguments = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/parseMacroCallArguments.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/parseMacroCallArguments.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.parseMacroCallArguments = exports.hasMaskedName = void 0;
@@ -1643,9 +1643,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noMalformedMacroCalls.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noMalformedMacroCalls.js
   var require_noMalformedMacroCalls = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noMalformedMacroCalls.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noMalformedMacroCalls.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noMalformedMacroCalls = void 0;
@@ -1728,9 +1728,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noNestedCommentsInHeader.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noNestedCommentsInHeader.js
   var require_noNestedCommentsInHeader = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noNestedCommentsInHeader.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noNestedCommentsInHeader.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noNestedCommentsInHeader = void 0;
@@ -1797,9 +1797,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noNestedMacros.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noNestedMacros.js
   var require_noNestedMacros = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noNestedMacros.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noNestedMacros.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noNestedMacros = void 0;
@@ -1838,9 +1838,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noXcmd.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noXcmd.js
   var require_noXcmd = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noXcmd.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noXcmd.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noXcmd = void 0;
@@ -2219,9 +2219,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/splitText.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/splitText.js
   var require_splitText = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/splitText.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/splitText.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.splitText = void 0;
@@ -2238,9 +2238,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getHeaderLinesCount.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getHeaderLinesCount.js
   var require_getHeaderLinesCount = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getHeaderLinesCount.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getHeaderLinesCount.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.getHeaderLinesCount = void 0;
@@ -2262,9 +2262,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/headerMacros.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/headerMacros.js
   var require_headerMacros = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/headerMacros.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/headerMacros.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.removeMacrosFromHeader = exports.repairHeaderList = exports.addMacrosToHeader = exports.getHeaderMacros = void 0;
@@ -2531,9 +2531,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/isDoxygenHeader.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/isDoxygenHeader.js
   var require_isDoxygenHeader = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/isDoxygenHeader.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/isDoxygenHeader.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.isDoxygenHeader = void 0;
@@ -2569,9 +2569,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noUndeclaredMacros.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noUndeclaredMacros.js
   var require_noUndeclaredMacros = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noUndeclaredMacros.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noUndeclaredMacros.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noUndeclaredMacros = void 0;
@@ -2658,9 +2658,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noUnusedMacros.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noUnusedMacros.js
   var require_noUnusedMacros = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noUnusedMacros.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noUnusedMacros.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noUnusedMacros = void 0;
@@ -2718,9 +2718,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/parseLibnames.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/parseLibnames.js
   var require_parseLibnames = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/parseLibnames.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/parseLibnames.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.getUnusedLibnames = exports.parseLibnames = void 0;
@@ -2897,9 +2897,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noUnusedLibnames.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noUnusedLibnames.js
   var require_noUnusedLibnames = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noUnusedLibnames.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noUnusedLibnames.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noUnusedLibnames = void 0;
@@ -2938,9 +2938,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/strictMacroDefinition.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/strictMacroDefinition.js
   var require_strictMacroDefinition = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/strictMacroDefinition.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/strictMacroDefinition.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.strictMacroDefinition = void 0;
@@ -3099,9 +3099,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/hasRequiredMacroOptions.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/hasRequiredMacroOptions.js
   var require_hasRequiredMacroOptions = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/hasRequiredMacroOptions.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/hasRequiredMacroOptions.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.hasRequiredMacroOptions = void 0;
@@ -3146,9 +3146,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noSingleAsteriskComments.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noSingleAsteriskComments.js
   var require_noSingleAsteriskComments = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/noSingleAsteriskComments.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/noSingleAsteriskComments.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noSingleAsteriskComments = void 0;
@@ -3313,9 +3313,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/lowerCaseMacroNames.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/lowerCaseMacroNames.js
   var require_lowerCaseMacroNames = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/lowerCaseMacroNames.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/lowerCaseMacroNames.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.lowerCaseMacroNames = void 0;
@@ -3435,9 +3435,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/index.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/index.js
   var require_file = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/file/index.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/file/index.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.lowerCaseMacroNames = exports.noSingleAsteriskComments = exports.hasRequiredMacroOptions = exports.strictMacroDefinition = exports.noUnusedLibnames = exports.noUnusedMacros = exports.noUndeclaredMacros = exports.noXcmd = exports.noNestedMacros = exports.noNestedCommentsInHeader = exports.noMalformedMacroCalls = exports.noMacroIfInOpenCode = exports.minMacroNameLength = exports.lineEndings = exports.hasMacroParentheses = exports.hasMacroNameInMend = exports.hasDoxygenHeader = void 0;
@@ -3512,9 +3512,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/noBannedStrings.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/noBannedStrings.js
   var require_noBannedStrings = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/noBannedStrings.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/noBannedStrings.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noBannedStrings = void 0;
@@ -3570,9 +3570,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/noGremlins.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/noGremlins.js
   var require_noGremlins = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/noGremlins.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/noGremlins.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.charFromHex = exports.noGremlins = void 0;
@@ -3622,9 +3622,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/indentationMultiple.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/indentationMultiple.js
   var require_indentationMultiple = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/indentationMultiple.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/indentationMultiple.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.indentationMultiple = void 0;
@@ -3664,9 +3664,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/maxLineLength.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/maxLineLength.js
   var require_maxLineLength = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/maxLineLength.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/maxLineLength.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.maxLineLength = void 0;
@@ -3711,9 +3711,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/noEncodedPasswords.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/noEncodedPasswords.js
   var require_noEncodedPasswords = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/noEncodedPasswords.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/noEncodedPasswords.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noEncodedPasswords = void 0;
@@ -3747,9 +3747,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/noTabs.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/noTabs.js
   var require_noTabs = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/noTabs.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/noTabs.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noTabs = void 0;
@@ -3782,9 +3782,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/noTrailingSpaces.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/noTrailingSpaces.js
   var require_noTrailingSpaces = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/noTrailingSpaces.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/noTrailingSpaces.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noTrailingSpaces = void 0;
@@ -3818,9 +3818,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/index.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/index.js
   var require_line = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/line/index.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/line/index.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noTrailingSpaces = exports.noTabs = exports.noEncodedPasswords = exports.maxLineLength = exports.indentationMultiple = exports.noGremlins = exports.noBannedStrings = void 0;
@@ -3855,9 +3855,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/path/lowerCaseFileNames.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/path/lowerCaseFileNames.js
   var require_lowerCaseFileNames = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/path/lowerCaseFileNames.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/path/lowerCaseFileNames.js"(exports) {
       "use strict";
       var __importDefault = exports && exports.__importDefault || function(mod) {
         return mod && mod.__esModule ? mod : { "default": mod };
@@ -3896,9 +3896,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/path/noSpacesInFileNames.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/path/noSpacesInFileNames.js
   var require_noSpacesInFileNames = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/path/noSpacesInFileNames.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/path/noSpacesInFileNames.js"(exports) {
       "use strict";
       var __importDefault = exports && exports.__importDefault || function(mod) {
         return mod && mod.__esModule ? mod : { "default": mod };
@@ -3938,9 +3938,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/path/index.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/path/index.js
   var require_path2 = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/rules/path/index.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/rules/path/index.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.noSpacesInFileNames = exports.lowerCaseFileNames = void 0;
@@ -3955,9 +3955,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/mergeLintConfig.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/mergeLintConfig.js
   var require_mergeLintConfig = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/mergeLintConfig.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/mergeLintConfig.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.mergeLintConfig = void 0;
@@ -4003,9 +4003,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/LintConfig.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/LintConfig.js
   var require_LintConfig = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/types/LintConfig.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/types/LintConfig.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.LintConfig = void 0;
@@ -4266,9 +4266,9 @@
     }
   });
 
-  // ../../../../../tmp/sasjs-lint-ySj4wr/utils-file.js
+  // ../../../../../tmp/sasjs-lint-90H27Q/utils-file.js
   var require_utils_file = __commonJS({
-    "../../../../../tmp/sasjs-lint-ySj4wr/utils-file.js"(exports, module) {
+    "../../../../../tmp/sasjs-lint-90H27Q/utils-file.js"(exports, module) {
       var unavailable = (name) => async () => {
         throw new Error(name + " is not available in the browser host");
       };
@@ -4281,9 +4281,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getProjectRoot.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getProjectRoot.js
   var require_getProjectRoot = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getProjectRoot.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getProjectRoot.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -4345,9 +4345,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/defaultBannedStrings.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/defaultBannedStrings.js
   var require_defaultBannedStrings = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/defaultBannedStrings.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/defaultBannedStrings.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.defaultBannedStrings = void 0;
@@ -4355,9 +4355,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/defaultIgnoredMacros.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/defaultIgnoredMacros.js
   var require_defaultIgnoredMacros = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/defaultIgnoredMacros.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/defaultIgnoredMacros.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.defaultIgnoredMacros = void 0;
@@ -4365,9 +4365,9 @@
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getLintConfig.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getLintConfig.js
   var require_getLintConfig = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getLintConfig.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getLintConfig.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -4477,9 +4477,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/gremlinCharacters.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/gremlinCharacters.js
   var require_gremlinCharacters = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/gremlinCharacters.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/gremlinCharacters.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.gremlinCharacters = void 0;
@@ -4800,9 +4800,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/ignore/index.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/ignore/index.js
   var require_ignore = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/ignore/index.js"(exports, module) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/ignore/index.js"(exports, module) {
       function makeArray(subject) {
         return Array.isArray(subject) ? subject : [subject];
       }
@@ -4892,16 +4892,16 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
             }
             prev = EMPTY;
           } else if (char === "[" && pattern[index + 1] === ":") {
-            const nameStart = index + 2;
-            let end = nameStart;
+            const nameStart2 = index + 2;
+            let end = nameStart2;
             while (end < length && pattern[end] !== "]") {
               end++;
             }
             if (end === length) {
               return null;
             }
-            if (end > nameStart && pattern[end - 1] === ":") {
-              const name = pattern.slice(nameStart, end - 1);
+            if (end > nameStart2 && pattern[end - 1] === ":") {
+              const name = pattern.slice(nameStart2, end - 1);
               if (!Object.prototype.hasOwnProperty.call(POSIX_CLASSES, name)) {
                 return null;
               }
@@ -4911,7 +4911,7 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
             } else {
               body += escapeMember("[");
               prev = "[";
-              index = nameStart - 2;
+              index = nameStart2 - 2;
             }
           } else {
             body += escapeMember(char);
@@ -5650,9 +5650,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/isIgnored.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/isIgnored.js
   var require_isIgnored = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/isIgnored.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/isIgnored.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -5710,9 +5710,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/listSasFiles.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/listSasFiles.js
   var require_listSasFiles = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/listSasFiles.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/listSasFiles.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -5752,9 +5752,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getIndicesOf.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getIndicesOf.js
   var require_getIndicesOf = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getIndicesOf.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getIndicesOf.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.getIndicesOf = void 0;
@@ -5778,9 +5778,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/scanLine.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/scanLine.js
   var require_scanLine = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/scanLine.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/scanLine.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.scanLine = exports.noScan = exports.cleanState = void 0;
@@ -5788,15 +5788,18 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
       var cleanState = () => ({
         quote: "",
         inComment: false,
+        inMacroComment: false,
+        pendingMask: false,
         maskedDepth: 0
       });
       exports.cleanState = cleanState;
-      var maskStart = new RegExp(`%${maskingFunction_1.maskingFunctionNames}\\s*\\(|%q?sysfunc\\s*\\(`, "iy");
+      var maskName = new RegExp(`%(?:${maskingFunction_1.maskingFunctionNames}|q?sysfunc)(?=\\s|/\\*|%\\*|\\(|$)`, "iy");
       var noScan = () => ({
         positions: [],
         code: "",
         hasComment: false,
         comments: [],
+        masked: [],
         endState: (0, exports.cleanState)()
       });
       exports.noScan = noScan;
@@ -5804,11 +5807,19 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
         const positions = [];
         const code = new Array(line3.length).fill(" ");
         const comments = [];
-        let { quote, inComment, maskedDepth } = state;
+        const masked = new Array(line3.length).fill(false);
+        let { quote, inComment, inMacroComment, pendingMask, maskedDepth } = state;
         let hasComment = inComment;
         let commentStart = inComment ? 0 : -1;
         for (let index = 0; index < line3.length; index++) {
           const character = line3[index];
+          if (inMacroComment) {
+            if (character === ";") {
+              inMacroComment = false;
+              code[index] = ";";
+            }
+            continue;
+          }
           if (inComment) {
             if (character === "*" && line3[index + 1] === "/") {
               inComment = false;
@@ -5819,15 +5830,47 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
             continue;
           }
           if (maskedDepth) {
+            if (character === "%" && (line3[index + 1] === "(" || line3[index + 1] === ")")) {
+              masked[index] = true;
+              masked[index + 1] = true;
+              index++;
+              continue;
+            }
+            if (!(character === ")" && maskedDepth === 1))
+              masked[index] = true;
             if (character === "(")
               maskedDepth++;
             else if (character === ")")
               maskedDepth--;
             continue;
           }
+          if (quote === '"') {
+            if (pendingMask) {
+              if (/\s/.test(character))
+                continue;
+              pendingMask = false;
+              if (character === "(") {
+                maskedDepth = 1;
+                continue;
+              }
+            }
+            maskName.lastIndex = index;
+            if (maskName.test(line3)) {
+              pendingMask = true;
+              index = maskName.lastIndex - 1;
+              continue;
+            }
+          }
           if (quote) {
             if (character === quote)
               quote = "";
+            continue;
+          }
+          if (character === "%" && line3[index + 1] === "*") {
+            inMacroComment = true;
+            code[index] = "%";
+            code[index + 1] = "*";
+            index++;
             continue;
           }
           if (character === "'" || character === '"') {
@@ -5841,10 +5884,19 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
             index++;
             continue;
           }
-          maskStart.lastIndex = index;
-          if (maskStart.test(line3)) {
-            maskedDepth = 1;
-            index = maskStart.lastIndex - 1;
+          if (pendingMask) {
+            if (/\s/.test(character))
+              continue;
+            pendingMask = false;
+            if (character === "(") {
+              maskedDepth = 1;
+              continue;
+            }
+          }
+          maskName.lastIndex = index;
+          if (maskName.test(line3)) {
+            pendingMask = true;
+            index = maskName.lastIndex - 1;
             continue;
           }
           if (character === " ")
@@ -5858,16 +5910,17 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
           code: code.join(""),
           hasComment,
           comments,
-          endState: { quote, inComment, maskedDepth }
+          masked,
+          endState: { quote, inComment, inMacroComment, pendingMask, maskedDepth }
         };
       };
       exports.scanLine = scanLine;
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getDataSectionsDetail.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getDataSectionsDetail.js
   var require_getDataSectionsDetail = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/getDataSectionsDetail.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/getDataSectionsDetail.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.checkIsDataLine = exports.getDataSectionsDetail = void 0;
@@ -5916,9 +5969,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/parseLintOverride.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/parseLintOverride.js
   var require_parseLintOverride = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/parseLintOverride.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/parseLintOverride.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.applyLintOverride = exports.getLintOverride = exports.startsDirective = void 0;
@@ -5985,9 +6038,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/index.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/index.js
   var require_utils = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/utils/index.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/index.js"(exports) {
       "use strict";
       var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k2, k22) {
         if (k22 === void 0) k22 = k2;
@@ -6034,9 +6087,114 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/longLines.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/macroCallLines.js
+  var require_macroCallLines = __commonJS({
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/utils/macroCallLines.js"(exports) {
+      "use strict";
+      Object.defineProperty(exports, "__esModule", { value: true });
+      exports.protectedMacroLines = exports.MacroCallLines = void 0;
+      var scanLine_1 = require_scanLine();
+      var getDataSectionsDetail_1 = require_getDataSectionsDetail();
+      var MacroCallLines = class {
+        constructor() {
+          this.depth = 0;
+          this.pending = false;
+          this.macroComment = false;
+          this.ambiguous = false;
+        }
+        touches(scanned, start, isData, protectClosingLiteral = true) {
+          if (isData)
+            return false;
+          if (this.ambiguous)
+            return true;
+          const code = scanned.code;
+          if (this.depth && /^\s*\*(?!\/)/.test(code)) {
+            this.ambiguous = true;
+            return true;
+          }
+          if (this.pending && (this.macroComment || /^\s*%\*/.test(code))) {
+            const comment = this.macroComment ? code : code.slice(code.indexOf("%*") + 2);
+            const end = comment.indexOf(";");
+            this.macroComment = end < 0;
+            if (end < 0 || !comment.slice(end + 1).trim())
+              return true;
+            this.ambiguous = true;
+            return true;
+          }
+          let touched = this.depth > 0 || start.maskedDepth > 0 || scanned.endState.maskedDepth > 0 || !!start.quote && (protectClosingLiteral || !!scanned.endState.quote) || !!scanned.endState.quote;
+          let at3 = 0;
+          if (this.pending && code.trim()) {
+            const open = /^\s*\(/.exec(code);
+            if (open) {
+              touched = true;
+              this.depth = 1;
+              at3 = open[0].length;
+            }
+            this.pending = false;
+          }
+          for (; at3 < code.length; at3++) {
+            if (this.macroComment) {
+              if (code[at3] === ";")
+                this.macroComment = false;
+              continue;
+            }
+            if (code[at3] === "%" && code[at3 + 1] === "*") {
+              this.macroComment = true;
+              at3++;
+              continue;
+            }
+            if (!this.depth && code[at3] === "%") {
+              const name = /^%(?:[a-z_][\w]*|&+[a-z_][\w]*\.?)(?:&+[a-z_][\w]*\.?|[\w.])*/i.exec(code.slice(at3));
+              if (name) {
+                if (/^%if$/i.test(name[0])) {
+                  at3 += name[0].length - 1;
+                  continue;
+                }
+                const rest = code.slice(at3 + name[0].length);
+                const open = /^\s*\(/.exec(rest);
+                if (open) {
+                  touched = true;
+                  this.depth = 1;
+                  at3 += name[0].length + open[0].length - 1;
+                } else if (!rest.trim() || /^\s*%\*/.test(rest)) {
+                  this.pending = true;
+                  touched = true;
+                  if (/^\s*%\*[^;]*;\s*\(/.test(rest)) {
+                    this.ambiguous = true;
+                    return true;
+                  }
+                }
+                continue;
+              }
+            }
+            if (this.depth && code[at3] === "(")
+              this.depth++;
+            else if (this.depth && code[at3] === ")")
+              this.depth--;
+          }
+          return touched;
+        }
+      };
+      exports.MacroCallLines = MacroCallLines;
+      var protectedMacroLines = (text, lines, config, protectClosingLiteral = true) => {
+        const data = (0, getDataSectionsDetail_1.getDataSectionsDetail)(text, config);
+        const calls = new MacroCallLines();
+        let state = (0, scanLine_1.cleanState)();
+        return lines.map((line3, index) => {
+          const isData = (0, getDataSectionsDetail_1.checkIsDataLine)(data, index);
+          const scanned = isData ? (0, scanLine_1.noScan)() : (0, scanLine_1.scanLine)(line3, state);
+          const protectedLine = calls.touches(scanned, state, isData, protectClosingLiteral) || isData;
+          state = scanned.endState;
+          return protectedLine;
+        });
+      };
+      exports.protectedMacroLines = protectedMacroLines;
+    }
+  });
+
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/longLines.js
   var require_longLines = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/longLines.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/longLines.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.breakAwareState = exports.indentationMultipleOf = exports.continuationIndentFor = exports.firstNonSpace = exports.putTextStart = exports.breakAwareStatement = exports.macroComment = exports.macroDeclaration = void 0;
@@ -6077,15 +6235,16 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/rewrapText.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/rewrapText.js
   var require_rewrapText = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/rewrapText.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/rewrapText.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.rewrapText = exports.splitWithTerminators = void 0;
       var LineEndings_1 = require_LineEndings();
       var getDataSectionsDetail_1 = require_getDataSectionsDetail();
       var scanLine_1 = require_scanLine();
+      var macroCallLines_1 = require_macroCallLines();
       var longLines_1 = require_longLines();
       var leadingKeyword = /(?:^|[\s(;,=]|%)%?(?:let|global|local|then|else|do|to|by)$/i;
       var lastPositionAtMost = (positions, maximum, lastIndex, firstIndex = 0) => {
@@ -6275,16 +6434,24 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
         const result = [];
         let state = (0, scanLine_1.cleanState)();
         let breakAwareOpen = false;
+        const macroCalls = new macroCallLines_1.MacroCallLines();
         let changed = false;
         entries.forEach(({ line: line3, ending }, index) => {
           const isData = (0, getDataSectionsDetail_1.checkIsDataLine)(dataSections, index);
+          const previousState = state;
           const scanned = isData ? (0, scanLine_1.noScan)() : (0, scanLine_1.scanLine)(line3, state);
           state = scanned.endState;
+          const touchesMacroCall = macroCalls.touches(scanned, previousState, isData);
           const breakAware = isData ? { line: false, open: false } : (0, longLines_1.breakAwareState)(scanned.code, breakAwareOpen);
           breakAwareOpen = breakAware.open;
           const boundaries = statementBoundaries(scanned.code, scanned.positions);
           const fits2 = line3.trimEnd().length <= configuration.maxLineLength;
-          const wrapped = isData || longLines_1.macroComment.test(line3) || fits2 ? null : longLines_1.macroDeclaration.test(line3) ? splitMacroDeclaration(line3, scanned.code, configuration.maxLineLength, multiple) : breakAware.line && !scanned.hasComment ? splitWithTrim(line3, configuration.maxLineLength, multiple, scanned.positions, (0, longLines_1.putTextStart)(line3), boundaries) : scanned.hasComment ? null : wrapLine(line3, configuration.maxLineLength, multiple, scanned.positions, boundaries);
+          const simplePut = index === 0 && /^(\s*%put\s+%[a-z_]\w*\([a-z_][\w.]*\);)[ \t]+(%\*.*)$/i.exec(line3);
+          const boundarySplit = simplePut ? [
+            simplePut[1],
+            (0, longLines_1.continuationIndentFor)(/^\s*/.exec(line3)[0], multiple) + simplePut[2]
+          ] : null;
+          const wrapped = touchesMacroCall && !isData && !fits2 && (boundarySplit === null || boundarySplit === void 0 ? void 0 : boundarySplit.every((piece) => piece.length <= configuration.maxLineLength)) ? boundarySplit : isData || previousState.inMacroComment || longLines_1.macroComment.test(line3) || fits2 || touchesMacroCall ? null : longLines_1.macroDeclaration.test(line3) ? splitMacroDeclaration(line3, scanned.code, configuration.maxLineLength, multiple) : breakAware.line && !scanned.hasComment ? splitWithTrim(line3, configuration.maxLineLength, multiple, scanned.positions, (0, longLines_1.putTextStart)(line3), boundaries) : scanned.hasComment ? null : wrapLine(line3, configuration.maxLineLength, multiple, scanned.positions, boundaries);
           if (!wrapped) {
             result.push(line3 + ending);
             return;
@@ -6301,9 +6468,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/adjustLineLength.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/adjustLineLength.js
   var require_adjustLineLength = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/adjustLineLength.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/adjustLineLength.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.lineEndingOf = exports.adjustLineLength = void 0;
@@ -6430,9 +6597,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/headerLayout.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/headerLayout.js
   var require_headerLayout = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/headerLayout.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/headerLayout.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.headerLayout = void 0;
@@ -6489,12 +6656,13 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/reflowComments.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/reflowComments.js
   var require_reflowComments = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/reflowComments.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/reflowComments.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.reflowComments = void 0;
+      var macroCallLines_1 = require_macroCallLines();
       var LineEndings_1 = require_LineEndings();
       var getDataSectionsDetail_1 = require_getDataSectionsDetail();
       var getHeaderLinesCount_1 = require_getHeaderLinesCount();
@@ -6685,6 +6853,7 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
           return text;
         const entries = (0, rewrapText_1.splitWithTerminators)(text);
         const lines = entries.map((entry) => entry.line);
+        const protectedLines = (0, macroCallLines_1.protectedMacroLines)(text, lines, configuration);
         const headerLinesCount = (0, getHeaderLinesCount_1.getHeaderLinesCount)(text, configuration);
         const multiple = (0, longLines_1.indentationMultipleOf)(configuration);
         const headerLimit = Math.max(configuration.maxLineLength, configuration.maxHeaderLineLength);
@@ -6698,6 +6867,8 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
           }
         };
         for (const block of collectBlocks(lines, configuration)) {
+          if (protectedLines.slice(block.open, block.close + 1).some(Boolean))
+            continue;
           const { read, contentIndent, contentIndentWidth } = readBlock(lines, block, multiple);
           const limit = block.open < headerLinesCount ? headerLimit : configuration.maxLineLength;
           emitTo(block.open);
@@ -6791,14 +6962,15 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/splitTrailingComments.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/splitTrailingComments.js
   var require_splitTrailingComments = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/splitTrailingComments.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/splitTrailingComments.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.splitTrailingComments = void 0;
       var getDataSectionsDetail_1 = require_getDataSectionsDetail();
       var scanLine_1 = require_scanLine();
+      var macroCallLines_1 = require_macroCallLines();
       var adjustLineLength_1 = require_adjustLineLength();
       var rewrapText_1 = require_rewrapText();
       var splitTrailingComments = (text, configuration) => {
@@ -6807,6 +6979,7 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
         if (!configuration.lineLintRules.some((rule) => rule.name === "maxLineLength"))
           return text;
         const entries = (0, rewrapText_1.splitWithTerminators)(text);
+        const protectedLines = (0, macroCallLines_1.protectedMacroLines)(text, entries.map((entry) => entry.line), configuration);
         const dataSections = (0, getDataSectionsDetail_1.getDataSectionsDetail)(text, configuration);
         const output = [];
         let state = (0, scanLine_1.cleanState)();
@@ -6817,7 +6990,7 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
           state = scanned.endState;
           const span = scanned.comments[0];
           const code = span ? line3.slice(0, span.start) : "";
-          const splits = !isData && !!span && line3.length > configuration.maxLineLength && code.trim() !== "";
+          const splits = !isData && !protectedLines[index] && !!span && line3.length > configuration.maxLineLength && code.trim() !== "";
           if (!splits) {
             output.push(line3 + ending);
             return;
@@ -6834,14 +7007,17 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/shared.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/shared.js
   var require_shared = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/shared.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/shared.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.processLine = exports.processText = void 0;
       var parseLintOverride_1 = require_parseLintOverride();
       var splitText_1 = require_splitText();
+      var macroCallLines_1 = require_macroCallLines();
+      var scanLine_1 = require_scanLine();
+      var getDataSectionsDetail_1 = require_getDataSectionsDetail();
       var adjustLineLength_1 = require_adjustLineLength();
       var headerLayout_1 = require_headerLayout();
       var reflowComments_1 = require_reflowComments();
@@ -6866,17 +7042,61 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
         const rewrapped = (0, rewrapText_1.rewrapText)((0, splitTrailingComments_1.splitTrailingComments)(processContent(config, laid), config), config);
         const processedText = (0, adjustLineLength_1.adjustLineLength)((0, reflowComments_1.reflowComments)(rewrapped, config), config);
         const lines = (0, splitText_1.splitText)(processedText, config);
-        const formattedLines = lines.map((line3) => {
-          return (0, exports.processLine)(config, line3);
+        const protectedLines = (0, macroCallLines_1.protectedMacroLines)(processedText, lines, config);
+        const trailingProtectedLines = (0, macroCallLines_1.protectedMacroLines)(processedText, lines, config, false);
+        const formattedLines = lines.map((line3, index) => {
+          if (!protectedLines[index])
+            return (0, exports.processLine)(config, line3);
+          if (!trailingProtectedLines[index]) {
+            const trim2 = config.lineLintRules.find((rule) => rule.name === "noTrailingSpaces");
+            return (trim2 === null || trim2 === void 0 ? void 0 : trim2.fix) ? trim2.fix(line3, config) : line3;
+          }
+          return line3;
         });
         return formattedLines.join((0, adjustLineLength_1.lineEndingOf)(config));
       };
       var processContent = (config, content) => {
         let processedContent = content;
         config.fileLintRules.filter((r) => !!r.fix).forEach((rule) => {
-          processedContent = rule.fix(processedContent, config);
+          processedContent = rule.name === "lowerCaseMacroNames" || rule.name === "hasMacroNameInMend" || rule.name === "hasMacroParentheses" ? fixOutsideMaskedArguments(processedContent, config, rule.fix) : rule.fix(processedContent, config);
         });
         return processedContent;
+      };
+      var fixOutsideMaskedArguments = (text, config, fix) => {
+        let marker = "";
+        for (let code = 57344; code <= 63743; code++) {
+          const candidate = String.fromCharCode(code);
+          if (!text.includes(candidate)) {
+            marker = candidate;
+            break;
+          }
+        }
+        if (!marker)
+          return text;
+        const parts = text.split(/(\r\n|\n)/);
+        const data = (0, getDataSectionsDetail_1.getDataSectionsDetail)(text, config);
+        const saved = [];
+        let state = (0, scanLine_1.cleanState)();
+        for (let index2 = 0; index2 < parts.length; index2 += 2) {
+          const line3 = parts[index2];
+          const scanned = (0, getDataSectionsDetail_1.checkIsDataLine)(data, index2 / 2) ? (0, scanLine_1.noScan)() : (0, scanLine_1.scanLine)(line3, state);
+          state = scanned.endState;
+          parts[index2] = line3.split("").map((character, column) => {
+            if (!scanned.masked[column])
+              return character;
+            saved.push(character);
+            return marker;
+          }).join("");
+        }
+        const fixed = fix(parts.join(""), config);
+        let index = 0;
+        const restored = fixed.split("").map((character) => {
+          var _a4;
+          if (character !== marker)
+            return character;
+          return (_a4 = saved[index++]) !== null && _a4 !== void 0 ? _a4 : "";
+        }).join("");
+        return index === saved.length ? restored : text;
       };
       var processLine = (config, line3) => {
         let processedLine = line3;
@@ -6889,9 +7109,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/formatText.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/formatText.js
   var require_formatText = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/formatText.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/formatText.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -6933,9 +7153,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/lint/shared.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/lint/shared.js
   var require_shared2 = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/lint/shared.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/lint/shared.js"(exports) {
       "use strict";
       Object.defineProperty(exports, "__esModule", { value: true });
       exports.processLine = exports.processFile = exports.processText = void 0;
@@ -6981,9 +7201,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/lint/lintText.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/lint/lintText.js
   var require_lintText = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/lint/lintText.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/lint/lintText.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -7024,9 +7244,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/lint/lintFile.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/lint/lintFile.js
   var require_lintFile = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/lint/lintFile.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/lint/lintFile.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -7074,9 +7294,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/lint/lintFolder.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/lint/lintFolder.js
   var require_lintFolder = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/lint/lintFolder.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/lint/lintFolder.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -7144,9 +7364,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/lint/lintProject.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/lint/lintProject.js
   var require_lintProject = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/lint/lintProject.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/lint/lintProject.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -7191,9 +7411,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/lint/index.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/lint/index.js
   var require_lint = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/lint/index.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/lint/index.js"(exports) {
       "use strict";
       var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k2, k22) {
         if (k22 === void 0) k22 = k2;
@@ -7219,9 +7439,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/formatFile.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/formatFile.js
   var require_formatFile = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/formatFile.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/formatFile.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -7280,9 +7500,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/formatFolder.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/formatFolder.js
   var require_formatFolder = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/formatFolder.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/formatFolder.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -7379,9 +7599,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/formatProject.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/formatProject.js
   var require_formatProject = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/formatProject.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/formatProject.js"(exports) {
       "use strict";
       var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P, generator) {
         function adopt(value) {
@@ -7426,9 +7646,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/index.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/index.js
   var require_format = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/format/index.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/format/index.js"(exports) {
       "use strict";
       var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k2, k22) {
         if (k22 === void 0) k22 = k2;
@@ -7454,9 +7674,9 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/index.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/index.js
   var require_lint2 = __commonJS({
-    "../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/lint/index.js"(exports) {
+    "../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/lint/index.js"(exports) {
       "use strict";
       var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k2, k22) {
         if (k22 === void 0) k22 = k2;
@@ -7482,7 +7702,7 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   });
 
-  // ../../../../../tmp/sasjs-lint-ySj4wr/process.js
+  // ../../../../../tmp/sasjs-lint-90H27Q/process.js
   if (typeof globalThis.process === "undefined")
     globalThis.process = {
       env: {},
@@ -7493,10 +7713,10 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
       version: "v0"
     };
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/api/build/esm/code/service.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/api/build/esm/code/service.js
   var import_lint = __toESM(require_lint2(), 1);
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/api/build/esm/types.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/api/build/esm/types.js
   var ApiError = class extends Error {
     constructor(status, message, body) {
       super(message);
@@ -7507,7 +7727,7 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     }
   };
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/api/build/esm/code/service.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/api/build/esm/code/service.js
   var codeOf = (body) => {
     const value = body.code;
     if (value === void 0)
@@ -7538,10 +7758,10 @@ The file is read as strict JSON, so it cannot carry comments. Every setting, its
     };
   };
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/api/build/esm/code/index.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/api/build/esm/code/index.js
   var import_lint2 = __toESM(require_lint2(), 1);
 
-  // ../../../.npm/_npx/96be0b3c3d47dbe1/node_modules/@sasjs/sas-language/dist/format.browser.bundle.js
+  // ../../../.npm/_npx/41090f7025d413ff/node_modules/@sasjs/sas-language/dist/format.browser.bundle.js
   var __defProp2 = Object.defineProperty;
   var __typeError = (msg) => {
     throw TypeError(msg);
@@ -16469,7 +16689,70 @@ ${f}`), u.reset(f);
     let preserveProc = -1;
     let preserveCustom = -1;
     for (let i = 0; i < tokens.length; i++) {
-      const node = tokens[i];
+      let node = tokens[i];
+      if (node.type === "sep" && node.text === "(" && /^%macro$/i.test(currentStatement?.children[0]?.text ?? "")) {
+        let depth = 1;
+        let j2 = i + 1;
+        for (; j2 < tokens.length && depth > 0; j2++) {
+          if (tokens[j2].type !== "sep") continue;
+          if (tokens[j2].text === "(") depth++;
+          else if (tokens[j2].text === ")") depth--;
+        }
+        const end = tokens[j2 - 1].end;
+        onMaskSpan?.(node.start, end);
+        node = { ...node, text: model.getText({ start: node.start, end }), end };
+        tokens.splice(i, j2 - i, node);
+      }
+      if (node.type === "sep" && node.text === "(") {
+        let name = i - 1;
+        while (name >= 0 && isComment(tokens[name])) name--;
+        let start = name;
+        while (start > 0 && isSamePosition(tokens[start - 1].end, tokens[start].start) && !(tokens[start - 1].type === "sep" && tokens[start - 1].text !== "%" && tokens[start - 1].text !== "&")) start--;
+        const dynamic = name >= 0 && tokens[name].type !== "macro-ref" && /^%/.test(tokens[start].text) && tokens.slice(start, name + 1).some((t) => t.type === "sep" && t.text === "&");
+        if (dynamic) {
+          let depth = 1;
+          let j2 = i + 1;
+          for (; j2 < tokens.length && depth > 0; j2++) {
+            if (tokens[j2].type !== "sep") continue;
+            if (tokens[j2].text === "(") depth++;
+            else if (tokens[j2].text === ")") depth--;
+          }
+          if (depth === 0) {
+            const end = tokens[j2 - 1].end;
+            onMaskSpan?.(node.start, end);
+            node = { ...node, text: model.getText({ start: node.start, end }), end };
+            tokens.splice(i, j2 - i, node);
+          }
+        }
+      }
+      if (node.type === "macro-ref") {
+        let open2 = i + 1;
+        while (open2 < tokens.length && isComment(tokens[open2])) open2++;
+        if (tokens[open2]?.type === "sep" && tokens[open2].text === "(") {
+          let depth = 1;
+          let j2 = open2 + 1;
+          for (; j2 < tokens.length && depth > 0; j2++) {
+            if (tokens[j2].type !== "sep") continue;
+            if (tokens[j2].text === "(") depth++;
+            else if (tokens[j2].text === ")") depth--;
+          }
+          if (depth === 0) onMaskSpan?.(tokens[open2].start, tokens[j2 - 1].end);
+          const hasSemicolon = tokens.slice(open2 + 1, j2).some(
+            (token) => token.type === "sep" && token.text === ";"
+          );
+          if (depth > 0 || hasSemicolon) {
+            let line3 = model.getLineCount() - 1;
+            if (line3 > 0 && model.getLine(line3) === "") line3--;
+            const end = depth > 0 ? { line: line3, column: model.getLine(line3).replace(/\r?\n$/, "").length } : tokens[j2 - 1].end;
+            const first2 = currentStatement?.children[0];
+            const firstStart = depth > 0 && first2?.start ? first2.start : node.start;
+            const start = depth > 0 && model.getLine(firstStart.line).slice(0, firstStart.column).trim() === "" ? { line: firstStart.line, column: 0 } : firstStart;
+            if (depth > 0 && currentStatement) currentStatement.children = [];
+            node = { ...node, ...depth > 0 ? { type: "raw-data", start } : {}, text: model.getText({ start, end }), end };
+            tokens.splice(i, depth > 0 ? tokens.length - i : j2 - i, node);
+          }
+        }
+      }
       let parent = parents.length ? parents[parents.length - 1] : root;
       if (region && region.block) {
         preserveProc = preserveProcs(preserveProc, region, node, model);
@@ -16529,7 +16812,8 @@ ${f}`), u.reset(f);
         currentStatement = {
           type: "statement",
           name: node.text,
-          children: []
+          children: [],
+          sourceModel: model
         };
         if (region) {
           if (region.children.length === 0 && prevStatement) {
@@ -18414,15 +18698,41 @@ Expected it to be ${EXPECTED_TYPE_VALUES}.`;
     ];
   };
   var printStatement = (node, opensRegion) => {
-    const [first, ...others] = node.children;
+    const children = [];
+    for (let i = 0; i < node.children.length; i++) {
+      const token = node.children[i];
+      let prior = i - 1;
+      while (prior >= 0 && isComment(node.children[prior])) prior--;
+      const previous = node.children[prior];
+      if (node.sourceModel && token.type === "sep" && token.text === "(" && previous && ((previous.type === "macro-ref" || previous.type === "macro-keyword") && /^%[a-z_][a-z0-9_]*$/i.test(previous.text) && !/^%(if|do|until|while|put)$/i.test(previous.text) || /^%macro$/i.test(node.children[0]?.text) && prior > 0)) {
+        let depth = 1;
+        let end = i;
+        while (end + 1 < node.children.length && depth > 0) {
+          const next = node.children[++end];
+          if (next.type === "sep" && next.text === "(") depth++;
+          if (next.type === "sep" && next.text === ")") depth--;
+        }
+        const last = node.children[end];
+        children.push({
+          ...token,
+          text: node.sourceModel.getText({ start: token.start, end: last.end }),
+          end: last.end
+        });
+        i = end;
+      } else {
+        children.push(token);
+      }
+    }
+    const [first, ...others] = children;
     const statement = first.type === "cards-data" || first.type === "raw-data" ? markAsRoot2(node.children.map((token) => token.text)) : fill2(
       // Note: `fill` requires elements with odd indices must be line breaks
       // Refers to https://github.com/prettier/prettier/blob/main/commands.md#fill
       others.reduce(
         (pre, token, index) => {
           const preToken = index === 0 ? first : others[index - 1];
-          if (typeof pre[pre.length - 1] === "string" && isSamePosition(token.start, preToken.end)) {
-            pre[pre.length - 1] += token.text;
+          const macroName = /^%macro$/i.test(first.text) && others.slice(0, index).every((part) => isComment(part) && !/[\r\n]/.test(part.text)) && (!isComment(token) || !/[\r\n]/.test(token.text));
+          if (typeof pre[pre.length - 1] === "string" && (isSamePosition(token.start, preToken.end) || macroName)) {
+            pre[pre.length - 1] += (macroName && !isSamePosition(token.start, preToken.end) ? " " : "") + token.text;
             return pre;
           }
           return [
@@ -18938,6 +19248,134 @@ Expected it to be ${EXPECTED_TYPE_VALUES}.`;
       return result;
     }).join("\n");
   };
+  var triviaEnds = (text) => {
+    const ends = new Int32Array(text.length + 1);
+    const closes = new Int32Array(text.length + 1);
+    closes[text.length] = -1;
+    ends[text.length] = -1;
+    for (let i = text.length - 1; i >= 0; i--) {
+      closes[i] = text[i] === "*" && text[i + 1] === "/" && ends[i + 2] !== -1 ? i : closes[i + 1];
+      const close = i + 2 <= text.length ? closes[i + 2] : -1;
+      if (text[i] === "(") ends[i] = i;
+      else if (/\s/.test(text[i])) ends[i] = ends[i + 1];
+      else if (text[i] === "/" && text[i + 1] === "*" && close !== -1) ends[i] = ends[close + 2];
+      else ends[i] = -1;
+    }
+    return ends;
+  };
+  var nameStart = (char) => char !== void 0 && /[a-z_]/i.test(char);
+  var namePart = (char) => char !== void 0 && /[\w]/.test(char);
+  var hasAmbiguousMacroArgument = (text) => {
+    let trivia;
+    const macroCall = (start) => {
+      let pos = start + 1;
+      let dynamic = false;
+      if (text[pos] === "&") {
+        dynamic = true;
+        while (text[pos] === "&") pos++;
+        if (!nameStart(text[pos])) return null;
+        while (namePart(text[pos])) pos++;
+        if (text[pos] === ".") pos++;
+      } else {
+        if (!nameStart(text[pos])) return null;
+        while (namePart(text[pos])) pos++;
+      }
+      const name = text.slice(start + 1, pos);
+      while (text[pos] === "&") {
+        let next = pos;
+        while (text[next] === "&") next++;
+        if (!nameStart(text[next])) break;
+        dynamic = true;
+        pos = next + 1;
+        while (namePart(text[pos])) pos++;
+        if (text[pos] === ".") pos++;
+      }
+      trivia ?? (trivia = triviaEnds(text));
+      pos = trivia[pos];
+      return pos !== -1 ? { end: pos, name, dynamic } : null;
+    };
+    let depth = 0;
+    let quote = "";
+    let blockComment = false;
+    let uncertainBlock = false;
+    let seenOutsideStar = false;
+    let macroComment = false;
+    let dynamicCall = false;
+    let markedParenthesis = false;
+    let semicolon = false;
+    let outerMask = false;
+    let precedingPercents = 0;
+    let lastSingleQuote;
+    let lastDoubleQuote;
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      const next = text[i + 1];
+      const marked = precedingPercents % 2 === 1;
+      precedingPercents = char === "%" ? precedingPercents + 1 : 0;
+      if (blockComment) {
+        if (uncertainBlock && char === "%" && macroCall(i)) return true;
+        if (char === "*" && next === "/") {
+          blockComment = false;
+          i++;
+        }
+        continue;
+      }
+      if (macroComment) {
+        if (char === ";") macroComment = false;
+        continue;
+      }
+      if (quote) {
+        if ((seenOutsideStar || depth > 0) && char === "%" && macroCall(i)) return true;
+        if (depth && char === "*") {
+          const last = quote === "'" ? lastSingleQuote ?? (lastSingleQuote = text.lastIndexOf("'")) : lastDoubleQuote ?? (lastDoubleQuote = text.lastIndexOf('"'));
+          if (last < i) return true;
+        }
+        if (char === quote) {
+          if (next === quote) i++;
+          else quote = "";
+        }
+        continue;
+      }
+      if (char === "/" && next === "*") {
+        blockComment = true;
+        uncertainBlock = seenOutsideStar;
+        i++;
+        continue;
+      }
+      if (!depth && char === "%" && next === "*") {
+        macroComment = true;
+        i++;
+        continue;
+      }
+      if ((char === '"' || char === "'") && !marked) {
+        quote = char;
+        continue;
+      }
+      if (depth) {
+        if (char === "*") return true;
+        if ((depth > 1 || !outerMask) && marked && (char === "(" || char === ")"))
+          markedParenthesis = true;
+        if (char === ";") semicolon = true;
+        if (markedParenthesis && semicolon) return true;
+        if (char === "(" && !marked) depth++;
+        else if (char === ")" && !marked) depth--;
+        continue;
+      }
+      if (char === "*" && !depth) seenOutsideStar = true;
+      if (char !== "%" || marked) continue;
+      const match = macroCall(i);
+      if (match && (match.dynamic || !/^(?:if|do|until|while|put)$/i.test(match.name))) {
+        dynamicCall = text.slice(i, match.end + 1).includes("&");
+        outerMask = !dynamicCall && /^(?:str|nrstr|quote|nrquote|bquote|nrbquote|superq)$/i.test(match.name);
+        markedParenthesis = false;
+        semicolon = false;
+        i = match.end;
+        precedingPercents = 0;
+        depth = 1;
+      }
+    }
+    return depth > 0 && dynamicCall;
+  };
   var defaultDataRoot = "/sas-language/";
   var MissingData = class extends Error {
     constructor(path) {
@@ -19057,6 +19495,7 @@ Expected it to be ${EXPECTED_TYPE_VALUES}.`;
     dataRoot = root;
     try {
       await Promise.all(CORE.map((path) => fetchInto(root, path, timeoutMs)));
+      if (hasAmbiguousMacroArgument(text)) return text;
       const layout = {
         tabWidth: options.tabWidth ?? 2,
         useTabs: options.useTabs ?? false,
@@ -19079,6 +19518,6 @@ Expected it to be ${EXPECTED_TYPE_VALUES}.`;
     );
   };
 
-  // ../../../../../tmp/sasjs-lint-ySj4wr/entry.js
-  globalThis.SASjsCode = { createCodeService, LintConfig: import_lint2.LintConfig, formatText: formatText2, dataPath: "sas-language/0.8.9/" };
+  // ../../../../../tmp/sasjs-lint-90H27Q/entry.js
+  globalThis.SASjsCode = { createCodeService, LintConfig: import_lint2.LintConfig, formatText: formatText2, dataPath: "sas-language/0.9.1/" };
 })();

@@ -36,9 +36,9 @@
  * activity, and the browser's answers to questions a server asks its process.
  */
 // viya-jobs-version: d751713988987e9331980363e24189ce
-importScripts('host/runtime-core.js?v=e5e6e79dbf')
-importScripts('host/api-browser.js?v=e5e6e79dbf')
-importScripts('host/lint-browser.js?v=e5e6e79dbf')
+importScripts('host/runtime-core.js?v=4879e3845a')
+importScripts('host/api-browser.js?v=4879e3845a')
+importScripts('host/lint-browser.js?v=4879e3845a')
 
 const R = self.SASjsMockRuntime
 
@@ -277,6 +277,26 @@ const tierDebugOn = (value) => {
   if (!text) return false
   return /^[+-]?\d+$/.test(text) ? Number(text) >= 131 : true
 }
+
+// Viya's own `_DEBUG` is a level (bit flags: 128 the log, 2 timing, 1 the
+// fields, 2048 trace) or a comma-separated list of the keywords for them
+// (`_debug=log`, `_debug=fields,log,time,trace`), and the job receives either as
+// text. On the Viya web tier a list naming `log` is answered like 131, with the
+// debug page; a list without it runs with no debug output, because that page is
+// the only debug output this mock produces. Answering a keyword list with the
+// 131 page is this mock's choice, not a captured Viya response. sasjs/server
+// applies the same rules in api/src/routes/viya/viyaDebug.ts.
+// Spaces and tabs only: a line break is not part of any debug value.
+const VIYA_DEBUG_KEYWORDS = /^[ \t]*[A-Za-z]+([ \t]*,[ \t]*[A-Za-z]+)*[ \t]*$/
+const viyaDebugKeywords = (value) =>
+  typeof value === 'string' && VIYA_DEBUG_KEYWORDS.test(value)
+const viyaDebugWantsLog = (value) =>
+  viyaDebugKeywords(value) &&
+  value.split(',').some((keyword) => keyword.trim().toLowerCase() === 'log')
+// What a registered `_job` selector refuses: every level but 0 and 131, and
+// anything that is not a keyword list.
+const viyaJobDebugRefused = (value) =>
+  !['', '0', '131'].includes(value) && !viyaDebugKeywords(value)
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) =>
@@ -829,6 +849,9 @@ const recordedProgramIn = (code, runTime) => {
 }
 
 // ---------------------------------------------------------------- the runner
+const REGISTERED_JS_FRAME = Symbol('registered JavaScript executable')
+const VIYA_WEB_DEBUG = Symbol('viya web debug')
+
 /**
  * The work a run does, over the browser's drive.
  *
@@ -850,6 +873,10 @@ class BrowserRuntime extends API.MemorySessionHost {
     const sas9 = params[SAS9_FRAME]
     const tier = Boolean(params[TIER_FRAME])
     const execution = params[EXECUTION_FRAME]
+    const registeredProgram = params[REGISTERED_JS_FRAME]
+    const viyaWeb = params[VIYA_WEB_DEBUG]
+    delete params[VIYA_WEB_DEBUG]
+    delete params[REGISTERED_JS_FRAME]
     delete params[EXECUTION_FRAME]
     delete params[SAS9_FRAME]
     delete params[TIER_FRAME]
@@ -866,12 +893,21 @@ class BrowserRuntime extends API.MemorySessionHost {
       : tier
         ? tierDebugOn(params._debug)
         : params._debug !== undefined
+    // A Viya web job reads a keyword list as the text that was sent. The package
+    // has normalised it to a number by now, the way the other tiers want it.
+    if (viyaWeb && viyaWeb.keywords !== undefined) {
+      for (const name of Object.keys(params))
+        if (name.toLowerCase() === '_debug') params[name] = viyaWeb.keywords
+      if (!Object.keys(params).some((name) => name.toLowerCase() === '_debug'))
+        params._debug = viyaWeb.keywords
+    }
 
     const resolved =
       program.code === undefined ? R.resolveProgram(program.path) : undefined
     const isSas =
-      String(request.runTime || '').toLowerCase() === 'sas' ||
-      Boolean(resolved && /\.sas$/i.test(resolved))
+      !registeredProgram &&
+      (String(request.runTime || '').toLowerCase() === 'sas' ||
+        Boolean(resolved && /\.sas$/i.test(resolved)))
 
     // A SAS run is answered with its session, here as on the run routes: those answer before the
     // runtime is reached, but a *trigger* goes through it, and a mock must not be the one place
@@ -903,12 +939,17 @@ class BrowserRuntime extends API.MemorySessionHost {
         transientOutputs: execution?.viyaGeneration !== undefined
       }
       if (program.code !== undefined) payload.code = program.code
-      else payload.program = program.path
+      else
+        payload.program = registeredProgram
+          ? registeredProgram + '.js'
+          : program.path
 
       const result = await R.run(payload)
       if (result.error) throw runFailure(result.error)
 
-      artifact = artifactOf(result, debug, Boolean(sas9))
+      // the debug page carries the log itself, and a keyword list that does not
+      // ask for the log gets none, so neither is framed
+      artifact = artifactOf(result, viyaWeb ? false : debug, Boolean(sas9))
     }
     // A trigger must not register a result after its originating job was reset.
     assertCurrentViyaJob(execution)
@@ -1052,7 +1093,7 @@ const adminReports = {
     const total = Number(heap.jsHeapSizeLimit || deviceBytes || 0)
     const used = Number(heap.usedJSHeapSize || 0)
     return {
-      build: { version: "v8.18.5-dirty", gitHash: "5650b3c9", buildDate: "2026-12-01T23:59:48.886Z" },
+      build: { version: "v8.18.5-4-ga9907588-dirty", gitHash: "a9907588", buildDate: "2026-12-02T00:25:28.370Z" },
       server: {
         // a page is not a process: the fields exist so a diagnostics screen
         // renders, and their values describe this worker rather than inventing
@@ -1688,7 +1729,7 @@ const parseLintConfig = (contents) => {
 }
 
 // written by mock/build.mjs: the release this site was built from
-API.BROWSER_INFO.version = "v8.18.5-dirty (5650b3c9)"
+API.BROWSER_INFO.version = "v8.18.5-4-ga9907588-dirty (a9907588)"
 
 const SERVICES = {
   drive: API.createDriveService(DRIVE_STORE),
@@ -1805,18 +1846,22 @@ const viyaMockJobs = async () => {
 
 const VIYA_MOCK_RESULTS = new Map()
 const VIYA_MOCK_UPLOADS = new Map()
-// A successful reset invalidates work that began before it, even if it finishes later.
+const VIYA_WEB_OUTPUTS = new Map()
+// This counter invalidates selected job responses; it is not a drive or persistence reset fence.
 let viyaMockGeneration = 0
 const VIYA_MOCK_TTL = 10 * 60 * 1000
 const VIYA_MOCK_LIMIT = 100
 const VIYA_MOCK_BYTES = 20 * 1024 * 1024
 let viyaMockRunning = 0
+let viyaWebRunning = 0
 const pruneViyaMock = () => {
   const cutoff = Date.now() - VIYA_MOCK_TTL
   for (const [id, value] of VIYA_MOCK_RESULTS)
     if (value.created < cutoff) VIYA_MOCK_RESULTS.delete(id)
   for (const [id, value] of VIYA_MOCK_UPLOADS)
     if (value.created < cutoff) VIYA_MOCK_UPLOADS.delete(id)
+  for (const [id, value] of VIYA_WEB_OUTPUTS)
+    if (value.created < cutoff) VIYA_WEB_OUTPUTS.delete(id)
 }
 const viyaMockBytes = (map) =>
   [...map.values()].reduce((n, value) => n + value.bytes, 0)
@@ -1838,6 +1883,46 @@ const registeredJs = async (program) => {
   await R.ensurePaths([`/sasjs/drive/files${program}.js`])
   const resolved = R.resolveProgram(program + '.js')
   return resolved === `/sasjs/drive/files${program}.js`
+}
+
+// Persisted definitions are not executable mappings to registered JS. Refuse a
+// same-name collision rather than silently picking either executable.
+const rejectPersistedCollision = (items, registrations) => {
+  if (
+    items.some(
+      (item) =>
+        item.contentType === 'jobDefinition' &&
+        registrations.some((registration) => registration.name === item.name)
+    )
+  )
+    throw new API.ApiError(
+      409,
+      'Persisted job definition conflicts with registered mock'
+    )
+}
+
+const checkRegisteredCollision = async (program, subject) => {
+  await R.ensureAll()
+  const folder = program.slice(0, program.lastIndexOf('/'))
+  const name = program.slice(program.lastIndexOf('/') + 1)
+  const request = { subject, query: { path: folder } }
+  const parent = await API.dispatchViya(
+    VIYA_SERVICES,
+    'GET',
+    '/folders/folders/@item',
+    request
+  )
+  if (parent.status !== 200)
+    throw new API.ApiError(parent.status, 'Job folder not found')
+  const listing = await API.dispatchViya(
+    VIYA_SERVICES,
+    'GET',
+    `/folders/folders/${parent.body.id}/members`,
+    { subject, query: { start: 0, limit: 0 } }
+  )
+  if (listing.status !== 200)
+    throw new API.ApiError(listing.status, 'Job folder unavailable')
+  rejectPersistedCollision(listing.body.items, [{ name }])
 }
 
 const executionFrame = (subject, token, inherited, viyaGeneration) => {
@@ -1919,7 +2004,14 @@ const viyaMockJobRequest = async (
     )
       return null
     const grants = await RECORDS.myAuthorizedRoutes(subject)
-    if (!grants.paths.includes('/SASjsApi/stp/execute'))
+    if (
+      ![
+        '/SASjsApi/stp/execute',
+        '/SASjsApi/drive/file',
+        '/SASjsApi/drive/fileTree',
+        '/SASjsApi/drive/folder'
+      ].every((rule) => grants.paths.includes(rule))
+    )
       throw new API.ApiError(401, 'Unauthorized')
     if (VIYA_MOCK_RESULTS.size + viyaMockRunning >= VIYA_MOCK_LIMIT)
       throw new API.ApiError(429, 'Mock result capacity reached')
@@ -1953,6 +2045,7 @@ const viyaMockJobRequest = async (
       await R.ensureAll()
       if (!(await registeredJs(program)))
         throw new API.ApiError(404, 'Registered JavaScript mock not found')
+      await checkRegisteredCollision(program, subject)
       assertCurrentViyaJob(inherited)
       if (generation !== viyaMockGeneration)
         throw new API.ApiError(409, 'Mock reset during job')
@@ -2068,6 +2161,18 @@ const viyaRequest = async (request, url, path, inherited, generation) => {
     query,
     token: bearerOf(request, query),
     subject: await subjectOf(request, query, undefined, inherited)
+  }
+
+  if (/^\/jobDefinitions(?:\/|$)/i.test(path)) {
+    const grants = await RECORDS.myAuthorizedRoutes(apiRequest.subject)
+    if (
+      ![
+        '/SASjsApi/drive/file',
+        '/SASjsApi/drive/fileTree',
+        '/SASjsApi/drive/folder'
+      ].every((rule) => grants.paths.includes(rule))
+    )
+      return viyaMockResponse({ message: 'Unauthorized' }, 401)
   }
 
   if (/^\/(jobDefinitions|jobExecution)\//.test(path)) {
@@ -2197,12 +2302,17 @@ const viyaRequest = async (request, url, path, inherited, generation) => {
       if (registrations.length && !members) {
         answer.body.memberCount += registrations.length
       } else if (registrations.length) {
-        // The package ignores start and truncates before returning. Re-read its
-        // complete physical listing, then page the combined collection once.
+        // Include definitions from non-boot shards before checking for collisions.
+        await R.ensureAll()
+        // Fetch the complete physical listing from the beginning, then page
+        // physical members and registered jobs together exactly once.
         const physical = await API.dispatchViya(VIYA_SERVICES, 'GET', path, {
           ...apiRequest,
-          query: { ...query, limit: 0 }
+          query: { ...query, start: 0, limit: 0 }
         })
+        if (physical.status !== 200)
+          throw new API.ApiError(physical.status, 'Job folder unavailable')
+        rejectPersistedCollision(physical.body.items, registrations)
         // getFileUri selects the first name match without checking its type;
         // job lookup filters by type, so physical members must precede jobs.
         const items = [...physical.body.items, ...registrations]
@@ -2406,16 +2516,30 @@ const readJsonBody = async (request, allowLargeFile = false) => {
  * The two have to be separated here rather than in the package: a multipart
  * body is the transport's, and the API names a file by a field the host reads.
  */
-const readPayload = async (request, allowLargeFile = false) => {
+const readPayload = async (
+  request,
+  allowLargeFile = false,
+  rejectViyaControls = false
+) => {
   const parsed = { body: {}, files: [] }
   if (request.method === 'GET' || request.method === 'HEAD') return parsed
   const type = request.headers.get('content-type') || ''
   if (!type.includes('multipart/form-data'))
     return await readJsonBody(request, allowLargeFile)
-  const form = await request.formData().catch(() => null)
-  if (!form) return parsed
+  const form = await request.formData().catch(() => {
+    throw badRequest('Invalid multipart payload')
+  })
   // Only declared parameter tables use repeated fields as ordered CSV chunks.
   const entries = Array.from(form.entries())
+  if (rejectViyaControls) {
+    const seen = new Set()
+    for (const [name] of entries) {
+      const key = name.toLowerCase()
+      if (!['_debug', '_action'].includes(key)) continue
+      if (seen.has(key)) throw badRequest('Duplicate Viya web-job control')
+      seen.add(key)
+    }
+  }
   const declarations = entries.filter(
     ([name]) => name.toLowerCase() === 'sasjs_tables'
   )
@@ -2661,8 +2785,14 @@ const runRoute = async (
   sas9 = false,
   tier = false,
   execution,
-  inherited
+  inherited,
+  registeredProgram,
+  viyaWeb
 ) => {
+  // `viyaWeb` is set for a Viya web job that asked for debug output this host
+  // answers itself: `page` for the debug page, `keywords` for a keyword list,
+  // which the job reads as the text that was sent.
+  const viyaWebDebug = Boolean(viyaWeb && viyaWeb.page)
   // A program may read any file it likes - the drive is its filesystem - so
   // every piece of a sharded drive is fetched here rather than guessed from the
   // request. That is deliberately the whole drive and not just the app being
@@ -2714,6 +2844,8 @@ const runRoute = async (
     }
   if (tier && !sas9) vars[TIER_FRAME] = true
   vars[EXECUTION_FRAME] = execution
+  if (registeredProgram) vars[REGISTERED_JS_FRAME] = registeredProgram
+  if (viyaWeb) vars[VIYA_WEB_DEBUG] = viyaWeb
 
   const runRequest = {
     source: code ? 'code' : 'program',
@@ -2734,7 +2866,11 @@ const runRoute = async (
   // check comes before the package would compile the source as JavaScript. A trigger is
   // excluded: it has to answer with the session record the route builds, which a client parses
   // as JSON, so a transcript is not an answer there.
-  if (!trigger && isSasRun(code, body.runTime, runRequest.program)) {
+  if (
+    !trigger &&
+    !registeredProgram &&
+    isSasRun(code, body.runTime, runRequest.program)
+  ) {
     const recording = await transcriptFor(
       code ? recordedProgramIn(body.code, body.runTime) : runRequest.program
     )
@@ -2756,9 +2892,12 @@ const runRoute = async (
         // splits the three parts on the separator it writes
         code
           ? true
-          : tier && !sas9
-            ? tierDebugOn(vars._debug)
-            : vars._debug !== undefined
+          : viyaWeb && viyaWeb.keywords !== undefined
+            ? // a keyword list on a Viya web job: the log only when it is named
+              viyaWebDebug
+            : tier && !sas9
+              ? tierDebugOn(vars._debug)
+              : vars._debug !== undefined
       )
     )
   }
@@ -2791,6 +2930,41 @@ const runRoute = async (
   assertCurrentViyaJob(inherited)
   await persistChanges()
   assertCurrentViyaJob(inherited)
+  if (viyaWebDebug) {
+    pruneViyaMock()
+    const bytes =
+      typeof artifact.contents === 'string'
+        ? bytesOf(artifact.contents)
+        : (artifact.contents?.byteLength ?? 0)
+    if (
+      VIYA_WEB_OUTPUTS.size >= VIYA_MOCK_LIMIT ||
+      bytes + viyaMockBytes(VIYA_WEB_OUTPUTS) > VIYA_MOCK_BYTES
+    )
+      throw new API.ApiError(429, 'Mock debug output capacity reached')
+    const id = crypto.randomUUID()
+    VIYA_WEB_OUTPUTS.set(id, {
+      artifact,
+      bytes,
+      owner: subject && subject.userId,
+      definition: Boolean(registeredProgram),
+      created: Date.now()
+    })
+    const log = `JS mock (not SAS)\n${artifact.log || ''}`.replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        })[c]
+    )
+    return new Response(
+      `<!DOCTYPE html><html><title>SASJobExecution</title><body><pre>${log}</pre><div style="text-align:left;color:black;font-family: arial,sans-serif;font-size:medium" ><iframe style="width: 99%; height: 500px; background-color:Canvas;" src=${BASE}/SASJobExecution/?_fileid=${id}></iframe></div></body></html>`,
+      { headers: { 'content-type': 'text/html' } }
+    )
+  }
   return artifactResponse(artifact)
 }
 
@@ -3233,13 +3407,16 @@ const routeRequest = async (
   // empty value is refused there - a `get`-based guard reads the empty string as
   // absent and answers the file instead, which is the disagreement to avoid.
   const namedFile = Object.hasOwn(query, '_FILE')
+
   const namedProgram = Object.hasOwn(query, '_program')
+  const namedJob =
+    /^\/SASJobExecution$/i.test(path) && Object.hasOwn(query, '_job')
   // presence decides which branch runs, as it does on the server (`!== undefined`
   // there): an empty `_FILE=` still reaches the read, and the host refuses the
   // empty name - falling through to "not part of the API" would answer a 404 the
   // server never gives
   const askedForFile = webTier && request.method === 'GET' && namedFile
-  const askedForProgram = /^\/StoredProgram$/i.test(path) && namedProgram
+  let askedForProgram = webTier && namedProgram
 
   // A request naming both is refused before either branch is chosen, in the
   // server's own words - by parameter, and before either tier or method is
@@ -3249,14 +3426,31 @@ const routeRequest = async (
   if (webTier && namedFile && namedProgram)
     return text(TIER_NEEDS_ONE_PARAMETER, 400)
 
-  // Mirror the sasjs/server Viya mock stub in routes/web/sasviya-web.ts: this
-  // literal does not execute a program and that router has no auth/run-grant
-  // guard. Server startup disallows MOCK_SERVERTYPE in server mode; the real
-  // /StoredProgram and /SASjsApi/stp/execute routes remain separately guarded.
-  if (/^\/SASJobExecution$/i.test(path) && request.method === 'POST')
-    return json({ test: 'test' }, 200)
-
-  const apiPath = sas9Run
+  // The adapter selects a discovered definition with _job, not __program.
+  // Never let the hint choose a different executable or preserve the legacy
+  // no-selector stub for a malformed or unregistered definition.
+  if (namedJob && (request.method !== 'POST' || Array.isArray(query._job)))
+    return text('Unsupported Viya web-job request.', 400)
+  if (namedJob && (namedProgram || namedFile))
+    return text('Specify only one execution selector', 400)
+  // Only the registered-definition selector is refused for controls it cannot
+  // honour, as sasjs/server refuses them for its local JS jobs. A `_program`
+  // run keeps the tier's earlier behaviour: adapter 6.2.1 with `runAsTask`
+  // posts an unregistered service as `_program=...&_executionTasks=true`
+  // (plus `_debug=128` in debug), and the mock always ran that program.
+  if (
+    namedJob &&
+    request.method === 'POST' &&
+    Object.entries(query).some(
+      ([name, value]) =>
+        ['_executiontasks', '_form', '_prompts'].includes(name) ||
+        (name === '_action' &&
+          (typeof value !== 'string' || value.toLowerCase() !== 'execute')) ||
+        (name === '_debug' && viyaJobDebugRefused(value))
+    )
+  )
+    return text('Unsupported Viya web-job request.', 400)
+  let apiPath = sas9Run
     ? '/SASjsApi/stp/execute'
     : askedForFile
       ? '/SASjsApi/drive/file'
@@ -3265,13 +3459,83 @@ const routeRequest = async (
         : path.replace(/^\/api(?=\/|$)/i, '/SASjsApi')
 
   try {
+    // Preserve the no-selector stub without drive readiness, but map parser errors.
+    if (
+      /^\/SASJobExecution$/i.test(path) &&
+      request.method === 'POST' &&
+      !namedProgram &&
+      !namedJob
+    ) {
+      const payload = await readPayload(request.clone())
+      const names = [
+        ...Object.keys(payload.body),
+        ...payload.files.map((file) => file.name)
+      ]
+      if (
+        names.some((name) => ['_program', '_job'].includes(name.toLowerCase()))
+      )
+        return text('Unsupported Viya web-job request.', 400)
+      return json({ test: 'test' }, 200)
+    }
     // Nested calls remain owned by their original Viya job across all routes.
     assertCurrentViyaJob(inherited)
     // the identity is a file the build shipped, so it is read before anything
     // that needs a caller - a request that arrives before the page has booted
     // (a static asset fetch raced by an API call) must not answer as nobody
     await ensureIdentity()
+    if (
+      /^\/SASJobExecution$/i.test(path) &&
+      request.method === 'GET' &&
+      Object.hasOwn(query, '_fileid')
+    ) {
+      if (url.searchParams.size !== 1) return text('Invalid file id.', 400)
+      const subject = await subjectOf(request, query, undefined, inherited)
+      const grants = await RECORDS.myAuthorizedRoutes(subject)
+      if (!grants.paths.includes('/SASjsApi/stp/execute'))
+        throw new API.ApiError(401, 'Unauthorized')
+      pruneViyaMock()
+      const saved = VIYA_WEB_OUTPUTS.get(query._fileid)
+      if (!saved || saved.owner !== (subject && subject.userId))
+        return text('Debug output not found.', 404)
+      if (
+        saved.definition &&
+        ![
+          '/SASjsApi/drive/file',
+          '/SASjsApi/drive/fileTree',
+          '/SASjsApi/drive/folder'
+        ].every((rule) => grants.paths.includes(rule))
+      )
+        throw new API.ApiError(401, 'Unauthorized')
+      return artifactResponse(saved.artifact)
+    }
     await R.ensureReady(askHostForDrive)
+    if (namedJob) {
+      const subject = await subjectOf(request, query, undefined, inherited)
+      const grants = await RECORDS.myAuthorizedRoutes(subject)
+      for (const path of [
+        '/SASjsApi/stp/execute',
+        '/SASjsApi/drive/file',
+        '/SASjsApi/drive/fileTree',
+        '/SASjsApi/drive/folder'
+      ])
+        if (!grants.paths.includes(path))
+          throw new API.ApiError(401, 'Unauthorized')
+      const prefix = '/jobDefinitions/definitions/'
+      const program =
+        typeof query._job === 'string' && query._job.startsWith(prefix)
+          ? query._job.slice(prefix.length)
+          : ''
+      if (
+        !program ||
+        !(await viyaMockJobs()).includes(program) ||
+        !(await registeredJs(program))
+      )
+        return viyaMockResponse({ message: 'Registered job not found' }, 404)
+      await checkRegisteredCollision(program, subject)
+      query._program = program
+      askedForProgram = true
+      apiPath = '/SASjsApi/stp/execute'
+    }
     await ensureForRequest(url, tierQuery ? query : null)
     assertCurrentViyaJob(inherited)
 
@@ -3427,8 +3691,51 @@ const routeRequest = async (
       throw badRequest('"_FILE" must be a string')
     if (askedForFile && Array.isArray(query._filePath))
       throw badRequest('"_filePath" must be a string')
-    const payload = await readPayload(request, routeId === DEPLOY_UPLOAD)
+    const viyaPost =
+      /^\/SASJobExecution$/i.test(path) &&
+      request.method === 'POST' &&
+      (namedJob || namedProgram)
+    const payload = await readPayload(
+      request,
+      routeId === DEPLOY_UPLOAD,
+      viyaPost
+    )
     assertCurrentViyaJob(inherited)
+    if (viyaPost) {
+      const controls = [
+        ...Object.entries(payload.body),
+        ...payload.files.map((file) => [file.name, null])
+      ]
+      const seen = new Set(
+        Object.keys(query).filter((key) => ['_debug', '_action'].includes(key))
+      )
+      for (const [name] of controls) {
+        const key = name.toLowerCase()
+        if (!['_debug', '_action'].includes(key)) continue
+        if (seen.has(key)) return text('Duplicate Viya web-job control', 400)
+        seen.add(key)
+      }
+      // Body controls are refused for the `_job` selector only; see above.
+      if (
+        namedJob &&
+        controls.some(([name, value]) => {
+          const key = name.toLowerCase()
+          return (
+            [
+              '_program',
+              '_file',
+              '_job',
+              '_executiontasks',
+              '_form',
+              '_prompts'
+            ].includes(key) ||
+            (key === '_debug' && viyaJobDebugRefused(value)) ||
+            (key === '_action' && value !== 'execute')
+          )
+        })
+      )
+        return text('Unsupported Viya web-job request.', 400)
+    }
     payload.query = query
     payload.method = request.method
 
@@ -3464,15 +3771,47 @@ const routeRequest = async (
         inherited,
         inherited?.viyaGeneration
       )
-      return await runRoute(
-        routeId,
-        payload,
-        subject,
-        sas9Run,
-        tierQuery,
-        execution,
-        inherited
-      )
+      const viyaDebugSent = viyaPost
+        ? (Object.entries(payload.body).find(
+            ([name]) => name.toLowerCase() === '_debug'
+          )?.[1] ?? query._debug)
+        : undefined
+      const viyaKeywords = viyaDebugKeywords(viyaDebugSent)
+      const viyaWebDebug =
+        viyaDebugSent === '131' || viyaDebugWantsLog(viyaDebugSent)
+      if (viyaWebDebug) {
+        // Adapter 6.2.1 fetches the iframe without the original bearer token.
+        // Never expose a bearer owner's result to a different implicit caller.
+        if (subject?.userId !== IMPLICIT_CALLER?.userId)
+          throw new API.ApiError(
+            409,
+            'Viya web debug owner must match the implicit caller; adapter iframe fetch omits authorization'
+          )
+        pruneViyaMock()
+        if (VIYA_WEB_OUTPUTS.size + viyaWebRunning >= VIYA_MOCK_LIMIT)
+          throw new API.ApiError(429, 'Mock debug output capacity reached')
+        viyaWebRunning++
+      }
+      try {
+        return await runRoute(
+          routeId,
+          payload,
+          subject,
+          sas9Run,
+          tierQuery,
+          execution,
+          inherited,
+          namedJob ? query._program : undefined,
+          viyaWebDebug || viyaKeywords
+            ? {
+                page: viyaWebDebug,
+                ...(viyaKeywords ? { keywords: viyaDebugSent } : {})
+              }
+            : undefined
+        )
+      } finally {
+        if (viyaWebDebug) viyaWebRunning--
+      }
     }
 
     const apiRequest = {
@@ -3783,6 +4122,7 @@ self.addEventListener('message', (event) => {
             viyaMockGeneration++
             VIYA_MOCK_UPLOADS.clear()
             VIYA_MOCK_RESULTS.clear()
+            VIYA_WEB_OUTPUTS.clear()
             reply({ type: 'sasjs-reset-ack', boot: R.bootInfo() })
           })
           .catch((e) =>
