@@ -1151,7 +1151,8 @@
 <div class="language-sas highlight"><pre><span></span><code><span id="__span-0-1"><a href="#__codelineno-0-1" id="__codelineno-0-1" name="__codelineno-0-1"></a><span class="nb">%let</span> name1=value1;
 </span><span id="__span-0-2"><a href="#__codelineno-0-2" id="__codelineno-0-2" name="__codelineno-0-2"></a><span class="nb">%let</span> something=<span class="k">else</span>;
 </span></code></pre></div>
-<p>A number of "fixed" variables are also added at the start of the program - the code that generates them is in the repo, in <a href="https://github.com/sasjs/server/blob/main/api/src/controllers/internal/Execution.ts#L93" target="_blank" rel="noopener">the program template in Execution.ts</a>.</p>
+<p>A number of "fixed" variables are also added at the start of the program. <code>_URL</code> is the original request path (including its mount spelling and trailing slash), without the scheme, host or query string. It is absent if no request path is known, and request parameters cannot override it. For example, <code>%let _URL=/StoredProgram;</code> describes a web-tier call.</p>
+<p><code>_sasjs_apipath</code> is different: it remains <code>/SASjsApi/stp/execute</code>, the stable callback endpoint used by SASjs macros to run another program, rather than the path that initiated this execution.</p>
 <p>If <code>_DEBUG</code> is set then <code>options mprint;</code> will also be automatically added to the start of the Stored Program.</p>
 <h3 id="input-files">Input Files<a class="headerlink" href="#input-files" title="Permanent link">¶</a></h3>
 <p>Any files attached to a request will be saved in the <a href="../sessions/">session folder</a> and the following variables will be dynamically added to the SAS program:</p>
@@ -1200,6 +1201,7 @@
 <div class="language-js highlight"><pre><span></span><code><span id="__span-3-1"><a href="#__codelineno-3-1" id="__codelineno-3-1" name="__codelineno-3-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">name1</span><span class="o">=</span><span class="s1">'value1'</span>
 </span><span id="__span-3-2"><a href="#__codelineno-3-2" id="__codelineno-3-2" name="__codelineno-3-2"></a><span class="kd">const</span><span class="w"> </span><span class="nx">something</span><span class="o">=</span><span class="s1">'else'</span>
 </span></code></pre></div>
+<p><code>_URL</code> is the original request path without scheme, host or query string (for example <code>/SASjsApi/stp/execute</code> or <code>/StoredProgram</code>). It is absent when unknown and cannot be overridden by request parameters.</p>
 <p>A JS program is generated in six parts - the host's <code>fs</code>, your request parameters, the runtime variables, the <code>webout()</code> block, your program, and a closing statement. This is the shape, with the paths of one session:</p>
 <div class="language-js highlight"><pre><span></span><code><span id="__span-4-1"><a href="#__codelineno-4-1" id="__codelineno-4-1" name="__codelineno-4-1"></a><span class="nb">globalThis</span><span class="p">.</span><span class="nx">fs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">require</span><span class="p">(</span><span class="s1">'fs'</span><span class="p">)</span>
 </span><span id="__span-4-2"><a href="#__codelineno-4-2" id="__codelineno-4-2" name="__codelineno-4-2"></a>
@@ -1219,19 +1221,20 @@
 </span><span id="__span-4-16"><a href="#__codelineno-4-16" id="__codelineno-4-16" name="__codelineno-4-16"></a><span class="kd">const</span><span class="w"> </span><span class="nx">_METAPERSON</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">_SASJS_DISPLAYNAME</span><span class="p">;</span>
 </span><span id="__span-4-17"><a href="#__codelineno-4-17" id="__codelineno-4-17" name="__codelineno-4-17"></a><span class="kd">const</span><span class="w"> </span><span class="nx">_METAUSER</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">_SASJS_USERNAME</span><span class="p">;</span>
 </span><span id="__span-4-18"><a href="#__codelineno-4-18" id="__codelineno-4-18" name="__codelineno-4-18"></a><span class="kd">const</span><span class="w"> </span><span class="nx">SASJSPROCESSMODE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'Stored Program'</span><span class="p">;</span>
-</span><span id="__span-4-19"><a href="#__codelineno-4-19" id="__codelineno-4-19" name="__codelineno-4-19"></a>
-</span><span id="__span-4-20"><a href="#__codelineno-4-20" id="__codelineno-4-20" name="__codelineno-4-20"></a><span class="cm">/* webout(): send data back, mirroring %ms_webout in @sasjs/core.</span>
-</span><span id="__span-4-21"><a href="#__codelineno-4-21" id="__codelineno-4-21" name="__codelineno-4-21"></a><span class="cm">   webout('OPEN'); webout('OBJ', 'name', rows); webout('CLOSE')</span>
-</span><span id="__span-4-22"><a href="#__codelineno-4-22" id="__codelineno-4-22" name="__codelineno-4-22"></a><span class="cm">   Generated by @sasjs/utils - change it there, not here. */</span>
-</span><span id="__span-4-23"><a href="#__codelineno-4-23" id="__codelineno-4-23" name="__codelineno-4-23"></a><span class="kd">const</span><span class="w"> </span><span class="nx">_sasjs_webout_config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-4-24"><a href="#__codelineno-4-24" id="__codelineno-4-24" name="__codelineno-4-24"></a><span class="cm">/* ...and the rest of the block, see "Output" below */</span>
-</span><span id="__span-4-25"><a href="#__codelineno-4-25" id="__codelineno-4-25" name="__codelineno-4-25"></a><span class="nb">globalThis</span><span class="p">.</span><span class="nx">webout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">_sasjs_webout</span><span class="p">;</span>
-</span><span id="__span-4-26"><a href="#__codelineno-4-26" id="__codelineno-4-26" name="__codelineno-4-26"></a>
-</span><span id="__span-4-27"><a href="#__codelineno-4-27" id="__codelineno-4-27" name="__codelineno-4-27"></a><span class="cm">/* actual job code */</span>
-</span><span id="__span-4-28"><a href="#__codelineno-4-28" id="__codelineno-4-28" name="__codelineno-4-28"></a><span class="c1">// your program</span>
-</span><span id="__span-4-29"><a href="#__codelineno-4-29" id="__codelineno-4-29" name="__codelineno-4-29"></a>
-</span><span id="__span-4-30"><a href="#__codelineno-4-30" id="__codelineno-4-30" name="__codelineno-4-30"></a><span class="cm">/* the tail, which writes _webout if your program assigned it */</span>
-</span><span id="__span-4-31"><a href="#__codelineno-4-31" id="__codelineno-4-31" name="__codelineno-4-31"></a><span class="nx">_sasjs_webout</span><span class="p">.</span><span class="nx">finalise</span><span class="p">(</span><span class="nx">_webout</span><span class="p">)</span>
+</span><span id="__span-4-19"><a href="#__codelineno-4-19" id="__codelineno-4-19" name="__codelineno-4-19"></a><span class="kd">const</span><span class="w"> </span><span class="nx">_URL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'/SASjsApi/stp/execute'</span><span class="p">;</span><span class="w"> </span><span class="c1">// when the request path is known</span>
+</span><span id="__span-4-20"><a href="#__codelineno-4-20" id="__codelineno-4-20" name="__codelineno-4-20"></a>
+</span><span id="__span-4-21"><a href="#__codelineno-4-21" id="__codelineno-4-21" name="__codelineno-4-21"></a><span class="cm">/* webout(): send data back, mirroring %ms_webout in @sasjs/core.</span>
+</span><span id="__span-4-22"><a href="#__codelineno-4-22" id="__codelineno-4-22" name="__codelineno-4-22"></a><span class="cm">   webout('OPEN'); webout('OBJ', 'name', rows); webout('CLOSE')</span>
+</span><span id="__span-4-23"><a href="#__codelineno-4-23" id="__codelineno-4-23" name="__codelineno-4-23"></a><span class="cm">   Generated by @sasjs/utils - change it there, not here. */</span>
+</span><span id="__span-4-24"><a href="#__codelineno-4-24" id="__codelineno-4-24" name="__codelineno-4-24"></a><span class="kd">const</span><span class="w"> </span><span class="nx">_sasjs_webout_config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-4-25"><a href="#__codelineno-4-25" id="__codelineno-4-25" name="__codelineno-4-25"></a><span class="cm">/* ...and the rest of the block, see "Output" below */</span>
+</span><span id="__span-4-26"><a href="#__codelineno-4-26" id="__codelineno-4-26" name="__codelineno-4-26"></a><span class="nb">globalThis</span><span class="p">.</span><span class="nx">webout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">_sasjs_webout</span><span class="p">;</span>
+</span><span id="__span-4-27"><a href="#__codelineno-4-27" id="__codelineno-4-27" name="__codelineno-4-27"></a>
+</span><span id="__span-4-28"><a href="#__codelineno-4-28" id="__codelineno-4-28" name="__codelineno-4-28"></a><span class="cm">/* actual job code */</span>
+</span><span id="__span-4-29"><a href="#__codelineno-4-29" id="__codelineno-4-29" name="__codelineno-4-29"></a><span class="c1">// your program</span>
+</span><span id="__span-4-30"><a href="#__codelineno-4-30" id="__codelineno-4-30" name="__codelineno-4-30"></a>
+</span><span id="__span-4-31"><a href="#__codelineno-4-31" id="__codelineno-4-31" name="__codelineno-4-31"></a><span class="cm">/* the tail, which writes _webout if your program assigned it */</span>
+</span><span id="__span-4-32"><a href="#__codelineno-4-32" id="__codelineno-4-32" name="__codelineno-4-32"></a><span class="nx">_sasjs_webout</span><span class="p">.</span><span class="nx">finalise</span><span class="p">(</span><span class="nx">_webout</span><span class="p">)</span>
 </span></code></pre></div>
 <p><code>fs</code> and <code>webout</code> are published as globals, so a program that declares its own <code>fs</code> or <code>webout</code> shadows it without clashing with the runtime's. The runtime keeps its own reference under the reserved <code>_sasjs_webout</code> name, which is also what writes <code>_webout</code> when the program assigns that variable instead of calling <code>webout()</code>.</p>
 <p><code>webout()</code> is generated into the program rather than imported, from the single copy of the block in <a href="https://github.com/sasjs/utils" target="_blank" rel="noopener"><code>@sasjs/utils</code></a>: the server and <code>sasjs mock</code> use the same prelude, but host-provided inputs can differ. The session log shows exactly what ran. The block resolves its own <code>fs</code> (and <code>os</code>, when the host has one, falling back to what a browser can answer).</p>
@@ -1422,9 +1425,9 @@
 </ul>
 <p>Any content written to <code>sys.stdout</code> or <code>sys.stderr</code> will be returned in the response "log" (identically to SAS). </p>
 <h3 id="input-variables_2">Input Variables<a class="headerlink" href="#input-variables_2" title="Permanent link">¶</a></h3>
-<p>Any URL parameters (eg <code>&amp;name1=value1&amp;something=else</code>) are attached as Python variables in uppercase, eg as follows:</p>
-<div class="language-python3 highlight"><pre><span></span><code><span id="__span-10-1"><a href="#__codelineno-10-1" id="__codelineno-10-1" name="__codelineno-10-1"></a><span class="n">NAME1</span><span class="o">=</span><span class="s1">'value1'</span>
-</span><span id="__span-10-2"><a href="#__codelineno-10-2" id="__codelineno-10-2" name="__codelineno-10-2"></a><span class="n">SOMETHING</span><span class="o">=</span><span class="s1">'else'</span>
+<p>Any URL parameters (eg <code>&amp;name1=value1&amp;something=else</code>) are attached as Python variables, eg as follows:</p>
+<div class="language-python3 highlight"><pre><span></span><code><span id="__span-10-1"><a href="#__codelineno-10-1" id="__codelineno-10-1" name="__codelineno-10-1"></a><span class="n">name1</span><span class="o">=</span><span class="s1">'value1'</span>
+</span><span id="__span-10-2"><a href="#__codelineno-10-2" id="__codelineno-10-2" name="__codelineno-10-2"></a><span class="n">something</span><span class="o">=</span><span class="s1">'else'</span>
 </span></code></pre></div>
 <p>A number of "fixed" variables are also added at the start of the program, eg as follows:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a href="#__codelineno-11-1" id="__codelineno-11-1" name="__codelineno-11-1"></a><span class="n">_SASJS_TOKENFILE</span> <span class="o">=</span> <span class="s1">'/home/sasjssrv/sasjs_root/sessions/20220808081136-29012-1659946296436/reqHeaders.txt'</span><span class="p">;</span>
@@ -1434,7 +1437,9 @@
 </span><span id="__span-11-5"><a href="#__codelineno-11-5" id="__codelineno-11-5" name="__codelineno-11-5"></a><span class="n">_METAPERSON</span> <span class="o">=</span> <span class="n">_SASJS_DISPLAYNAME</span><span class="p">;</span>
 </span><span id="__span-11-6"><a href="#__codelineno-11-6" id="__codelineno-11-6" name="__codelineno-11-6"></a><span class="n">_METAUSER</span> <span class="o">=</span> <span class="n">_SASJS_USERNAME</span><span class="p">;</span>
 </span><span id="__span-11-7"><a href="#__codelineno-11-7" id="__codelineno-11-7" name="__codelineno-11-7"></a><span class="n">SASJSPROCESSMODE</span> <span class="o">=</span> <span class="s1">'Stored Program'</span><span class="p">;</span>
+</span><span id="__span-11-8"><a href="#__codelineno-11-8" id="__codelineno-11-8" name="__codelineno-11-8"></a><span class="n">_URL</span> <span class="o">=</span> <span class="s1">'/SASjsApi/stp/execute'</span><span class="p">;</span> <span class="c1"># when the request path is known</span>
 </span></code></pre></div>
+<p><code>_URL</code> is the original request path without scheme, host or query string. It is absent when unknown and cannot be overridden by request parameters.</p>
 <h3 id="input-files_2">Input Files<a class="headerlink" href="#input-files_2" title="Permanent link">¶</a></h3>
 <p>Any files attached to a request will be saved in the <a href="../sessions/">session folder</a>.  The session folder (with the input files) will also be the current folder, eg <code>os.chdir("/path/to/session/folder")</code>. </p>
 <p>When input files exist, the following variables will also be dynamically added to the Python program:</p>
@@ -1481,7 +1486,9 @@
 </span><span id="__span-16-5"><a href="#__codelineno-16-5" id="__codelineno-16-5" name="__codelineno-16-5"></a><span class="n">._METAPERSON</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="n">._SASJS_DISPLAYNAME</span><span class="p">;</span>
 </span><span id="__span-16-6"><a href="#__codelineno-16-6" id="__codelineno-16-6" name="__codelineno-16-6"></a><span class="n">._METAUSER</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="n">._SASJS_USERNAME</span><span class="p">;</span>
 </span><span id="__span-16-7"><a href="#__codelineno-16-7" id="__codelineno-16-7" name="__codelineno-16-7"></a><span class="n">SASJSPROCESSMODE</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="s">'Stored Program'</span><span class="p">;</span>
+</span><span id="__span-16-8"><a href="#__codelineno-16-8" id="__codelineno-16-8" name="__codelineno-16-8"></a><span class="n">._URL</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="s">'/SASjsApi/stp/execute'</span><span class="p">;</span><span class="w"> </span><span class="c1"># when the request path is known</span>
 </span></code></pre></div>
+<p><code>._URL</code> is the original request path without scheme, host or query string. It is absent when unknown and cannot be overridden by request parameters.</p>
 <h3 id="input-files_3">Input Files<a class="headerlink" href="#input-files_3" title="Permanent link">¶</a></h3>
 <p>Any files attached to a request will be saved in the <a href="../sessions/">session folder</a>.  The session folder (with the input files) will also be the current folder, eg <code>setwd("/path/to/session/folder")</code>. </p>
 <p>When input files exist, the following variables will also be dynamically added to the R program:</p>
