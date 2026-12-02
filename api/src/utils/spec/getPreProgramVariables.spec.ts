@@ -40,6 +40,39 @@ describe('getPreProgramVariables', () => {
     })
   })
 
+  it('preserves the original escaped path rather than rewritten router paths or query', () => {
+    const variables = getPreProgramVariables(
+      request({
+        originalUrl: '/Proxy/SASJobExecution/a%3Bb/?x=1',
+        baseUrl: '/SASjsApi',
+        path: '/stp/execute'
+      })
+    )
+    expect(variables.requestPath).toBe('/Proxy/SASJobExecution/a%3Bb/')
+    expect(getPreProgramVariables(request()).requestPath).toBeUndefined()
+    expect(
+      getPreProgramVariables(request({ originalUrl: '' })).requestPath
+    ).toBeUndefined()
+  })
+
+  it.each([
+    [
+      'http://proxy.example:8080/Proxy/a%3Bb//%2e%2e/?secret=1',
+      '/Proxy/a%3Bb//%2e%2e/'
+    ],
+    ['http://user:pass@proxy.example//a/../%3F', '//a/../%3F'],
+    ['HTTPS://[::1]:443/StoredProgram?secret=1', '/StoredProgram'],
+    ['http://proxy.example?secret=1', '/'],
+    ['//Proxy/path?secret=1', '//Proxy/path']
+  ])(
+    'extracts the raw path from request target %s',
+    (originalUrl, expected) => {
+      expect(getPreProgramVariables(request({ originalUrl })).requestPath).toBe(
+        expected
+      )
+    }
+  )
+
   describe('_sasjs_apiserverurl', () => {
     it('should prefer the plain HTTP listener, whatever the request arrived on', () => {
       process.env.HTTP_PORT = '5000'

@@ -40,6 +40,15 @@ const getLocalServerUrl = (req: Request): string => {
   return `http://${asUrlHost(host)}:${config.httpPort}`
 }
 
+const getRequestPath = (originalUrl?: string): string | undefined => {
+  if (!originalUrl) return undefined
+  const target = originalUrl.split('?', 1)[0]
+  // Do not use URL.pathname: it normalizes dot segments and other path spelling.
+  // Only absolute-form targets have a scheme and authority to remove.
+  const absolute = /^[a-z][a-z\d+.-]*:\/\/[^/]*(\/.*)?$/i.exec(target)
+  return absolute ? absolute[1] || '/' : target || undefined
+}
+
 export const getPreProgramVariables = (req: Request): PreProgramVars => {
   const { user, accessToken } = req
   const csrfToken = req.headers['x-xsrf-token'] || req.cookies['XSRF-TOKEN']
@@ -66,6 +75,7 @@ export const getPreProgramVariables = (req: Request): PreProgramVars => {
     serverUrl:
       process.env.API_SERVER_URL ?? `${req.protocol}://${req.get('host')}`,
     localServerUrl: getLocalServerUrl(req),
+    requestPath: getRequestPath(req.originalUrl),
     httpHeaders
   }
 }

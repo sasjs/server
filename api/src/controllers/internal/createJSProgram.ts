@@ -18,7 +18,9 @@ export const createJSProgram = async (
   tokenFile: string,
   otherArgs?: any
 ) => {
-  const { safe, dropped } = partitionParameterNames(vars)
+  const { safe: parameterNames, dropped } = partitionParameterNames(vars)
+  // _URL is owned by the host even when the request path is unknown.
+  const safe = parameterNames.filter((name) => name.toLowerCase() !== '_url')
   reportDroppedParameterNames(dropped)
 
   // The shared prelude and upload bindings own these identifiers. Keep
@@ -139,7 +141,7 @@ export const createJSProgram = async (
 
   // Object.fromEntries preserves names such as __proto__ as ordinary own keys.
   // Parameter values use the same literal encoding as the legacy bindings.
-  const fetchParams = safe
+  const fetchParams = parameterNames
     .map((key) => {
       const value = vars[key]
       const literal = Array.isArray(value)
@@ -164,6 +166,7 @@ const _SASJS_DISPLAYNAME = ${asLiteral(preProgramVariables?.displayName)};
 const _METAPERSON = _SASJS_DISPLAYNAME;
 const _METAUSER = _SASJS_USERNAME;
 const SASJSPROCESSMODE = 'Stored Program';
+${preProgramVariables?.requestPath ? `const _URL = ${asLiteral(preProgramVariables.requestPath)};` : ''}
 
 ${weboutPrelude}
 `

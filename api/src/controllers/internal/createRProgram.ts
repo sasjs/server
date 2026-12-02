@@ -17,7 +17,9 @@ export const createRProgram = async (
   tokenFile: string,
   otherArgs?: any
 ) => {
-  const { safe, dropped } = partitionParameterNames(vars)
+  const { safe: parameterNames, dropped } = partitionParameterNames(vars)
+  // _URL is owned by the host even when the request path is unknown.
+  const safe = parameterNames.filter((name) => name.toLowerCase() !== '_url')
   reportDroppedParameterNames(dropped)
 
   const varStatments = safe.reduce(
@@ -37,6 +39,7 @@ export const createRProgram = async (
 ._METAPERSON <- ._SASJS_DISPLAYNAME;
 ._METAUSER <- ._SASJS_USERNAME;
 SASJSPROCESSMODE <- 'Stored Program';
+${preProgramVariables?.requestPath ? `._URL <- ${asLiteral(preProgramVariables.requestPath)};` : ''}
 `
 
   const requiredModules = ``
