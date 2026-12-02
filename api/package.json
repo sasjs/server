@@ -120,6 +120,9 @@
     "yaml": "2.9.1"
   },
   "overrides": {
+    "@yao-pkg/pkg": {
+      "tar": "8.0.4"
+    },
     "follow-redirects": "1.16.2",
     "glob": "14.0.6",
     "minimatch": "11.0.9",

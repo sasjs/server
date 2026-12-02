@@ -32,6 +32,219 @@ import {
   stampedWorker
 } from './lib.mjs'
 
+test('SAS Packages rebuild resolves master and reuses only the selected SHA', async () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'sas-packages-build-'))
+  const build = path.join(root, 'sasjsbuild')
+  const shaA = 'a'.repeat(40)
+  const shaB = 'b'.repeat(40)
+  const masterUrl =
+    'https://api.github.com/repos/yabwon/SAS_PACKAGES/commits/master'
+  const archiveUrl = (sha) =>
+    `https://codeload.github.com/yabwon/SAS_PACKAGES/tar.gz/${sha}`
+  const record = path.join(build, 'sas-packages-master.txt')
+  const probe = path.join(root, 'drive-probe.json')
+  const requests = path.join(root, 'requests.jsonl')
+
+  try {
+    mkdirSync(path.join(root, 'mock'))
+    for (const name of ['build.mjs', 'lib.mjs', 'toolbox.sasjslint'])
+      cpSync(
+        new URL(`./${name}`, import.meta.url),
+        path.join(root, 'mock', name)
+      )
+    cpSync(
+      new URL('./driveSeed.mjs', import.meta.url),
+      path.join(root, 'mock', 'realDriveSeed.mjs')
+    )
+    writeFileSync(
+      path.join(root, 'mock', 'driveSeed.mjs'),
+      `
+import { withCodeSources as real, withServerSeededFiles } from './realDriveSeed.mjs'
+import { writeFileSync } from 'node:fs'
+export { withServerSeededFiles }
+export const withCodeSources = (snapshot, sources) => {
+  const result = real(snapshot, sources)
+  writeFileSync(process.env.TEST_PROBE, JSON.stringify({ result, sources }))
+  throw Error('end of test')
+}`
+    )
+    writeFileSync(
+      path.join(root, 'mock', 'apps.mjs'),
+      'export const PUBLISHED_APPS=[]; export const resolveRelease=()=>{}; export const releaseUrl=()=>{}; export const fetchPack=()=>{}; export const withPublishedApps=(s)=>s'
+    )
+    writeFileSync(path.join(root, 'mock', 'drive.json'), '{}')
+    mkdirSync(path.join(root, 'api', 'src', 'utils'), { recursive: true })
+    writeFileSync(
+      path.join(root, 'api', 'src', 'utils', 'defaultLintConfiguration.json'),
+      '{}'
+    )
+    mkdirSync(path.join(build, 'macro-core'), { recursive: true })
+    writeFileSync(
+      path.join(build, 'macro-core', 'package.json'),
+      '{"version":"1.0.0"}'
+    )
+    writeFileSync(path.join(build, 'macro-core.txt'), 'core')
+    mkdirSync(path.join(build, 'toolbox', 'docs'), { recursive: true })
+    writeFileSync(path.join(build, 'toolbox.txt'), 'toolbox')
+
+    for (const [sha, content] of [
+      [shaA, 'rules A'],
+      [shaB, 'rules B']
+    ]) {
+      const staging = path.join(root, `stage-${sha}`)
+      const source = path.join(staging, `SAS_PACKAGES-${sha}`)
+      mkdirSync(path.join(source, 'SPF', 'Documentation'), { recursive: true })
+      writeFileSync(path.join(source, '.sasjslint'), content)
+      writeFileSync(path.join(source, 'SPF', 'code.sas'), `code ${sha}`)
+      writeFileSync(
+        path.join(source, 'SPF', 'Documentation', 'paper.pdf'),
+        'omitted'
+      )
+      execFileSync('tar', [
+        'czf',
+        path.join(root, `${sha}.tgz`),
+        '-C',
+        staging,
+        `SAS_PACKAGES-${sha}`
+      ])
+    }
+
+    const preload = path.join(root, 'preload.cjs')
+    writeFileSync(
+      preload,
+      `
+const fs = require('node:fs')
+const path = require('node:path')
+const child = require('node:child_process')
+child.execSync = (command) => {
+  if (command.startsWith('npx ') && command.endsWith('--version')) return 'v1.2.3\\n'
+  if (command.startsWith('npx ') && command.includes('compile')) return ''
+  if (command === 'npm run docs:build' || command === 'npm run build') return ''
+  throw Error('Unexpected command: ' + command)
+}
+require('node:module').syncBuiltinESMExports()
+global.fetch = async (url) => {
+  fs.appendFileSync(process.env.TEST_REQUESTS, JSON.stringify(url) + '\\n')
+  if (url === ${JSON.stringify(masterUrl)})
+    return new Response(JSON.stringify({ sha: process.env.TEST_SHA }))
+  const prefix = ${JSON.stringify(archiveUrl(''))}
+  if (url.startsWith(prefix))
+    return new Response(fs.readFileSync(path.join(process.env.TEST_ROOT, url.slice(prefix.length) + '.tgz')))
+  throw Error('Unexpected URL: ' + url)
+}`
+    )
+    const runBuild = async (sha, expectedError = /end of test/) => {
+      writeFileSync(requests, '')
+      rmSync(probe, { force: true })
+      const result = await new Promise((resolve, reject) => {
+        const child = spawn(
+          process.execPath,
+          [path.join(root, 'mock', 'build.mjs')],
+          {
+            env: {
+              ...process.env,
+              NODE_OPTIONS: `--require=${JSON.stringify(preload)}`,
+              TEST_ROOT: root,
+              TEST_SHA: sha,
+              TEST_REQUESTS: requests,
+              TEST_PROBE: probe
+            }
+          }
+        )
+        let stderr = ''
+        child.stderr.on('data', (data) => {
+          stderr += data
+        })
+        child.on('error', reject)
+        child.on('close', (status) => resolve({ status, stderr }))
+      })
+      assert.notEqual(result.status, 0)
+      assert.match(result.stderr, expectedError, result.stderr)
+      return {
+        requests: readFileSync(requests, 'utf8')
+          .trim()
+          .split('\n')
+          .filter(Boolean)
+          .map(JSON.parse),
+        drive: existsSync(probe)
+          ? JSON.parse(readFileSync(probe, 'utf8'))
+          : null
+      }
+    }
+    const check = (result, sha, lint) => {
+      const files = result.drive.result.files
+      const base = '/sasjs/drive/files/code/sas-packages/'
+      assert.equal(files[base + '.sasjslint'], lint)
+      assert.equal(files[base + 'SPF/code.sas'], `code ${sha}`)
+      assert.equal(files[base + 'SPF/Documentation/paper.pdf'], undefined)
+      assert.equal(
+        readFileSync(record, 'utf8'),
+        `yabwon/SAS_PACKAGES ${sha} (master branch at build time)\n`
+      )
+      assert.equal(
+        result.drive.sources[2].additions['.sasjslint'],
+        readFileSync(path.join(root, 'mock', 'toolbox.sasjslint'), 'utf8')
+      )
+    }
+    const fresh = await runBuild(shaA)
+    assert.deepEqual(fresh.requests, [masterUrl, archiveUrl(shaA)])
+    check(fresh, shaA, 'rules A')
+    const cached = await runBuild(shaA)
+    assert.deepEqual(cached.requests, [masterUrl])
+    check(cached, shaA, 'rules A')
+    const updated = await runBuild(shaB)
+    assert.deepEqual(updated.requests, [masterUrl, archiveUrl(shaB)])
+    check(updated, shaB, 'rules B')
+
+    // A missing tree or record is an interrupted cache, even when the SHA matches.
+    rmSync(record)
+    const missingRecord = await runBuild(shaB)
+    assert.deepEqual(missingRecord.requests, [masterUrl, archiveUrl(shaB)])
+    check(missingRecord, shaB, 'rules B')
+    rmSync(path.join(build, 'sas-packages-master', 'SPF'), { recursive: true })
+    const missingTree = await runBuild(shaB)
+    assert.deepEqual(missingTree.requests, [masterUrl, archiveUrl(shaB)])
+    check(missingTree, shaB, 'rules B')
+
+    const invalid = await runBuild('not-a-sha', /valid commit SHA/)
+    assert.deepEqual(invalid.requests, [masterUrl])
+    assert.equal(invalid.drive, null)
+    assert.equal(
+      readFileSync(record, 'utf8'),
+      `yabwon/SAS_PACKAGES ${shaB} (master branch at build time)\n`
+    )
+
+    // Extraction can fail after creating SPF. Its old record must not survive:
+    // even if master later returns to that SHA, the partial tree is not reusable.
+    const broken = path.join(root, `stage-${shaA}`, `SAS_PACKAGES-${shaA}`)
+    rmSync(path.join(broken, '.sasjslint'))
+    execFileSync('tar', [
+      'czf',
+      path.join(root, `${shaA}.tgz`),
+      '-C',
+      path.dirname(broken),
+      path.basename(broken)
+    ])
+    const archive = readFileSync(path.join(root, `${shaA}.tgz`))
+    writeFileSync(
+      path.join(root, `${shaA}.tgz`),
+      archive.subarray(0, archive.length - 8)
+    )
+    const failed = await runBuild(shaA, /Command failed: tar/)
+    assert.deepEqual(failed.requests, [masterUrl, archiveUrl(shaA)])
+    assert.equal(
+      existsSync(path.join(build, 'sas-packages-master', 'SPF')),
+      true
+    )
+    assert.equal(existsSync(record), false)
+    const recovered = await runBuild(shaB)
+    assert.deepEqual(recovered.requests, [masterUrl, archiveUrl(shaB)])
+    check(recovered, shaB, 'rules B')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('mock web build uses the same selected core tree as the drive', async (t) => {
   for (const cached of [true, false])
     await t.test(cached ? 'cached core' : 'fresh core', async () => {
@@ -50,7 +263,6 @@ test('mock web build uses the same selected core tree as the drive', async (t) =
             new URL(`./${name}`, import.meta.url),
             path.join(root, 'mock', name)
           )
-        // the toolbox rules file is data the build reads, next to its own code
         cpSync(
           new URL('./toolbox.sasjslint', import.meta.url),
           path.join(root, 'mock', 'toolbox.sasjslint')
@@ -125,7 +337,7 @@ test('mock web build uses the same selected core tree as the drive', async (t) =
         )
         writeFileSync(
           path.join(root, 'mock', 'driveSeed.mjs'),
-          `import fs from 'node:fs'; export const withServerSeededFiles=(s)=>s; export const withCodeSources=(s, sources)=>{fs.writeFileSync(process.env.DRIVE_PROBE,JSON.stringify({root:sources[0].root,version:JSON.parse(fs.readFileSync(sources[0].root+'/package.json')).version}));throw Error('end of test')}`
+          `import fs from 'node:fs'; import path from 'node:path'; export const withServerSeededFiles=(s)=>s; export const withCodeSources=(s, sources)=>{if(sources[1].root!==path.join(process.env.TEST_ROOT,'sasjsbuild','sas-packages-master')) throw Error('wrong SAS Packages cache'); if(sources[2].additions?.['.sasjslint']!==fs.readFileSync(path.join(process.env.TEST_ROOT,'mock','toolbox.sasjslint'),'utf8')) throw Error('missing toolbox rules'); fs.writeFileSync(process.env.DRIVE_PROBE,JSON.stringify({root:sources[0].root,version:JSON.parse(fs.readFileSync(sources[0].root+'/package.json')).version}));throw Error('end of test')}`
         )
         mkdirSync(path.join(root, 'api', 'src', 'utils'), { recursive: true })
         writeFileSync(
@@ -138,11 +350,13 @@ test('mock web build uses the same selected core tree as the drive', async (t) =
           ),
           '{}'
         )
-        const packages = path.join(root, 'sasjsbuild', 'sas-packages')
+        const packages = path.join(root, 'sasjsbuild', 'sas-packages-master')
         mkdirSync(path.join(packages, 'SPF'), { recursive: true })
         writeFileSync(
-          path.join(root, 'sasjsbuild', 'sas-packages.txt'),
-          'fixture'
+          path.join(root, 'sasjsbuild', 'sas-packages-master.txt'),
+          'yabwon/SAS_PACKAGES ' +
+            'a'.repeat(40) +
+            ' (master branch at build time)\n'
         )
         const preload = path.join(root, 'commands.cjs')
         writeFileSync(
@@ -157,8 +371,10 @@ child.execSync = (command, options) => {
   if (command.startsWith('npx ') && command.endsWith('--version')) return 'v1.2.3\\n'
   if (command.startsWith('npx ') && command.includes('compile')) {
     if (process.env.TEST_CACHED === 'false') fs.rmSync(path.join(root, 'sasjsbuild'), { recursive: true, force: true })
-    fs.mkdirSync(path.join(root, 'sasjsbuild', 'sas-packages', 'SPF'), { recursive: true })
-    fs.writeFileSync(path.join(root, 'sasjsbuild', 'sas-packages.txt'), 'fixture')
+    fs.mkdirSync(path.join(root, 'sasjsbuild', 'sas-packages-master', 'SPF'), { recursive: true })
+    fs.writeFileSync(path.join(root, 'sasjsbuild', 'sas-packages-master.txt'), 'yabwon/SAS_PACKAGES ' + 'a'.repeat(40) + ' (master branch at build time)\\n')
+    fs.mkdirSync(path.join(root, 'sasjsbuild', 'toolbox', 'docs'), { recursive: true })
+    fs.writeFileSync(path.join(root, 'sasjsbuild', 'toolbox.txt'), 'fixture')
     return ''
   }
   if (command.startsWith('npm pack ')) return realExecSync(command, options)
@@ -171,6 +387,11 @@ child.execSync = (command, options) => {
   throw new Error('Unexpected external command: ' + command)
 }
 require('node:module').syncBuiltinESMExports()
+global.fetch = async (url) => {
+  if (url === 'https://api.github.com/repos/yabwon/SAS_PACKAGES/commits/master')
+    return new Response(JSON.stringify({sha: 'a'.repeat(40)}))
+  throw Error('Unexpected URL: ' + url)
+}
 `
         )
         const result = await new Promise((resolve, reject) => {

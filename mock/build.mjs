@@ -51,54 +51,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 /**
  * The CLI that assembles the site.
  *
- * An EXACT version, not a range: the site's worker, its boot loader, the page
- * bridge and the `@sasjs/api` browser build inside it all come from the CLI, so
- * a new release can change what a visitor sees without a commit here. That is
- * the reason to pin - the build is reproducible from this file, and a host fix
- * reaches the site when this number moves, in a commit that says which fix.
- * `SASJS_CLI_VERSION` still overrides it for a one-off build.
+ * A new CLI release can change the browser host, so the exact pin makes CLI
+ * selection reproducible. `SASJS_CLI_VERSION` overrides it for a one-off build.
+ * Verify recorded sessions, drive-backed apps, the API console, linting and
+ * formatting before changing the pin.
  */
-// 6.32.0 writes the API console to `<base>/api-console/` (sasjs/cli#1603), which is
-// where the screen frames it; 6.32.1 imports the linter with the host
-// (sasjs/cli#1608), without which `code/lint` and `code/format` answer 500 in every
-// browser build and the Studio shows no markers at all.
-//
-// Pinned to the release that carries the sas-transcript support (sasjs/cli#1575),
-// the drive-backed App Stream, the run times this host actually answers, the
-// paint-critical script marker, and the drive's own lint rules: before 6.27.1 the
-// browser host answered an empty listing by design, so the Apps screen was blank
-// however the drive was seeded;
-// before 6.27.2 its `/info` answer stated `['js']` while its runtime served
-// `sas`; before 6.27.3 it deferred every script behind the service worker, so the
-// canvas stylesheet was the only thing painted for the seconds the worker took to
-// claim the page, and a stored colour choice arrived too late to matter; before
-// 6.28.0 its page bridge answered a `blob` request with the body decoded as
-// text, so every picture in the drive failed to render; and before 6.30.0 it
-// passed the linter no configuration at all, so the Studio linted and formatted
-// against @sasjs/lint's defaults and a `.sasjslint` edited on the drive changed
-// nothing - the file was displayed and never read; before 6.31.0 it wrote no API
-// console, so the API screen framed the application itself; and before 6.32.0 it
-// wrote the console to `<base>/api/`, where this build's shell for the app's own
-// route covered it, so the screen reported a build that carries no console.
-// `^6` resolved to whatever 6.x npm served at build time, which could be a CLI
-// that refuses the recording, one that serves no apps, or one whose run times
-// hide the program this site exists to show.
-// 7.2.1 includes the mock Drive upload authorization fix (sasjs/cli#1621).
-// 7.2.2 carries @sasjs/api 0.44.2 (sasjs/cli#1622).
-//
-// 8.0.0 is the first release whose host honours the `layout` flag on the format
-// route. The CLI pins the `@sasjs/api` build the worker answers `/SASjsApi` from,
-// so a host assembled by anything up to 7.4.0 laid the code out whichever button
-// the Studio pressed: "Fix lint issues" reformatted the file. The fix is
-// `@sasjs/api` 0.44.4 (sasjs/cli#1629), and 8.0.0 is the release that carried it
-// to the registry - 7.4.0 still pinned 0.44.2 and no release landed in between.
-// Its breaking change, `_WEBIN_FILEREF` giving paths rather than contents, is in
-// the SAS9 upload path, which no screen on this site uses.
-// 8.0.9 embeds sas-language 0.7.4: earlier workers join returned macro values
-// to %end and misindent them even though the packaged server uses 0.7.4.
-// 10.4.1 embeds sas-language 0.8.9, preserving PARMCARDS data and marked
-// delimiters in %bquote / %nrbquote when formatting in the browser host.
-const CLI_VERSION = process.env.SASJS_CLI_VERSION ?? '10.4.1'
+const CLI_VERSION = process.env.SASJS_CLI_VERSION ?? '10.7.0'
 
 const run = (command, cwd = root) => runInShell(command, cwd)
 
@@ -178,14 +136,9 @@ const seeded = withServerSeededFiles(
 )
 
 /**
- * The code the demo's drive carries, at whatever is newest when the site is built.
- *
- * Nothing here is pinned: the macro core follows `@sasjs/core` on npm's `latest`
- * tag, the SAS Packages framework and Paul Canals' toolbox follow their default
- * branches, and the apps below follow their newest releases. A demo that named
- * versions would be describing a library nobody installs today - the daily
- * rebuild exists so a release reaches the site without anyone remembering to
- * move a number.
+ * The drive carries the macro core, the SAS Packages framework and the toolbox.
+ * The source selectors below determine what each build fetches, and the resolved
+ * versions and commits are recorded beside the site for traceability.
  *
  * So the core on the drive is NOT the core this server bundles: `api/package.json`
  * pins the range that the server's own programs are written against, which may be
@@ -220,19 +173,15 @@ const fetchWithRetry = async (url, { headers = {}, attempts = 2 } = {}) => {
 }
 
 const fetchSasPackages = async () => {
-  const target = path.join(root, 'sasjsbuild', 'sas-packages')
-  const record = path.join(root, 'sasjsbuild', 'sas-packages.txt')
+  // Keep the master snapshot separate from caches of the old default branch.
+  const target = path.join(root, 'sasjsbuild', 'sas-packages-master')
+  const record = path.join(root, 'sasjsbuild', 'sas-packages-master.txt')
 
-  // the record as well as the tree: a build interrupted between the extraction
-  // and the write leaves a tree with no version, and the site copy then fails
-  if (existsSync(path.join(target, 'SPF')) && existsSync(record))
-    return { target, record }
-
-  // the default branch, whatever it points at now
+  // Resolve the selected branch even on a reused build, then compare its SHA.
   const head = JSON.parse(
     (
       await fetchWithRetry(
-        'https://api.github.com/repos/yabwon/SAS_PACKAGES/commits/HEAD',
+        'https://api.github.com/repos/yabwon/SAS_PACKAGES/commits/master',
         {
           headers: process.env.GITHUB_TOKEN
             ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
@@ -243,6 +192,19 @@ const fetchSasPackages = async () => {
   )
 
   const sha = head.sha
+  if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/.test(sha))
+    throw new Error(
+      'The SAS Packages master response did not contain a valid commit SHA'
+    )
+
+  const expectedRecord = `yabwon/SAS_PACKAGES ${sha} (master branch at build time)\n`
+  if (
+    existsSync(path.join(target, 'SPF')) &&
+    existsSync(record) &&
+    readFileSync(record, 'utf8') === expectedRecord
+  )
+    return { target, record }
+
   const tarball = path.join(root, 'sasjsbuild', 'sas-packages.tar.gz')
 
   writeFileSync(
@@ -252,6 +214,9 @@ const fetchSasPackages = async () => {
     )
   )
 
+  // Invalidate the old record before changing the tree, so an interrupted or
+  // failed extraction cannot later be mistaken for the recorded commit.
+  rmSync(record, { force: true })
   rmSync(target, { recursive: true, force: true })
   mkdirSync(target, { recursive: true })
 
@@ -265,10 +230,7 @@ const fetchSasPackages = async () => {
       `The SAS Packages tarball did not unpack an SPF folder: expected ${path.join(target, 'SPF')}`
     )
 
-  writeFileSync(
-    record,
-    `yabwon/SAS_PACKAGES ${sha} (default branch at build time)\n`
-  )
+  writeFileSync(record, expectedRecord)
 
   return { target, record }
 }
@@ -405,15 +367,12 @@ const toolbox = await fetchToolbox()
 const drive = withCodeSources(
   withPublishedApps(seeded, published, new Date().toISOString()),
   [
-    // the library one half of SASjs uses, the framework the other half arrives
-    // with, and Paul Canals' toolbox alongside them; all three are read at build
-    // time, so the site describes today
+    // Copy the selected libraries to the demo drive.
     { folder: 'macro-core', root: macroCore.target },
     {
       folder: 'sas-packages',
       root: sasPackages.target,
-      // the papers and the logos: 12MB of PDFs and screenshots, and a visitor who
-      // opens `/code` is there for the SAS
+      // Leave bulky documentation and logos out of the browsable source tree.
       skip: ['SPF/Documentation/', 'SPF/Logo/']
     },
     {
@@ -421,22 +380,7 @@ const drive = withCodeSources(
       root: toolbox.target,
       // issue templates are the forge's paperwork, not the library
       skip: ['.github/'],
-      // The toolbox carries no rules file of its own, so without this the
-      // nearest one is the drive root's: a project's rules, not a library's.
-      // This file relaxes five of them (trailing spaces, `%mend` naming its
-      // macro, `%macro` parentheses, nested definitions, lower-case macro
-      // names), turns indentation off and raises the line limit from 80 to
-      // 169, because a third-party library keeps its own house style: a
-      // one-space ` * ` comment leader on essentially every line, single
-      // asterisk headers, data lines that run long, and the standalone copies
-      // of its macros defining helpers inside themselves. It narrows
-      // `bannedStrings` to the one default the library never says, and raises
-      // what the root leaves down - `noMacroIfInOpenCode`, `noUnusedLibnames`
-      // with the librefs that outlive their file named, and every rule at
-      // `error` rather than `warn` - so the tree is held to a library's
-      // rules rather than to no rules at all. Nothing re-checks the result:
-      // the tree follows upstream's default branch, so a commit there can
-      // start reporting against this file.
+      // Use the demo's library-specific rules rather than the drive defaults.
       additions: {
         '.sasjslint': readFileSync(
           path.join(root, 'mock', 'toolbox.sasjslint'),
@@ -685,9 +629,7 @@ for (const route of [
 // underscore (Monaco's, for one) is dropped by the Jekyll build.
 writeFileSync(path.join(site, '.nojekyll'), '')
 
-// The site's own record of what assembled it. `^6` follows the CLI's releases,
-// so two deploys of the same commit can differ - this is how a page that
-// misbehaves is traced to the release that built it rather than guessed at.
+// Record the CLI used so a published site can be traced to its assembler.
 writeFileSync(
   path.join(site, 'cli-version.txt'),
   `@sasjs/cli ${cliUsed} (resolved from ${CLI_VERSION} at build time)\n`

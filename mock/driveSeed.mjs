@@ -31,8 +31,8 @@ export const withServerSeededFiles = (snapshot, lintConfiguration) => ({
  * The point of the site is a server you can look at, and a drive with nothing but
  * two demo programs cannot show one: the macro core is what half of SASjs uses,
  * and the SAS Packages framework is the other library people arrive with. Both
- * are read when the site is built, at whatever npm and the framework's default
- * branch hold that day - see `mock/build.mjs`, which says why nothing is pinned.
+ * are read when the site is built, at whatever npm and the framework's selected
+ * branch hold that day - see `mock/build.mjs`.
  *
  * Archives are left out: a drive is a file tree a visitor browses, and a `.zip` of
  * a package is a download nobody can open in an editor. So are `.git` and
@@ -47,10 +47,8 @@ export const withServerSeededFiles = (snapshot, lintConfiguration) => ({
  * - the stored string, so a binary counts four thirds - and passing it fails the
  * build at the file that did it rather than publishing a site to be fixed later.
  *
- * A source can also carry a file that is not in the tree it came from, named in
- * `additions` against the folder's own root. The toolbox's rules file is the one
- * that needs it: no upstream repository holds the rules a demo lints its tree
- * against, and the drive root's mark most of a third-party library.
+ * A source may also carry a file absent from its tree, named in `additions`
+ * against the folder's own root.
  */
 export const MAX_CODE_BYTES = 20 * 1024 * 1024
 
