@@ -13,5 +13,7 @@ export interface PreProgramVars {
    * callback would make it trust a certificate it may not have been issued.
    */
   localServerUrl: string
+  /** Original request path, without query; absent for non-request executions. */
+  requestPath?: string
   httpHeaders: string[]
 }

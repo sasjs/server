@@ -46,7 +46,9 @@ Any URL parameters (eg `&name1=value1&something=else`) are attached as macro var
 %let something=else;
 ```
 
-A number of "fixed" variables are also added at the start of the program - the code that generates them is in the repo, in [the program template in Execution.ts](https://github.com/sasjs/server/blob/main/api/src/controllers/internal/Execution.ts#L93).
+A number of "fixed" variables are also added at the start of the program. `_URL` is the original request path (including its mount spelling and trailing slash), without the scheme, host or query string. It is absent if no request path is known, and request parameters cannot override it. For example, `%let _URL=/StoredProgram;` describes a web-tier call.
+
+`_sasjs_apipath` is different: it remains `/SASjsApi/stp/execute`, the stable callback endpoint used by SASjs macros to run another program, rather than the path that initiated this execution.
 
 If `_DEBUG` is set then `options mprint;` will also be automatically added to the start of the Stored Program.
 
@@ -122,6 +124,8 @@ const name1='value1'
 const something='else'
 ```
 
+`_URL` is the original request path without scheme, host or query string (for example `/SASjsApi/stp/execute` or `/StoredProgram`). It is absent when unknown and cannot be overridden by request parameters.
+
 A JS program is generated in six parts - the host's `fs`, your request parameters, the runtime variables, the `webout()` block, your program, and a closing statement. This is the shape, with the paths of one session:
 
 ```js
@@ -143,6 +147,7 @@ const _SASJS_DISPLAYNAME = 'Allan Bowe';
 const _METAPERSON = _SASJS_DISPLAYNAME;
 const _METAUSER = _SASJS_USERNAME;
 const SASJSPROCESSMODE = 'Stored Program';
+const _URL = '/SASjsApi/stp/execute'; // when the request path is known
 
 /* webout(): send data back, mirroring %ms_webout in @sasjs/core.
    webout('OPEN'); webout('OBJ', 'name', rows); webout('CLOSE')
@@ -299,11 +304,11 @@ Any content written to `sys.stdout` or `sys.stderr` will be returned in the resp
 
 ### Input Variables
 
-Any URL parameters (eg `&name1=value1&something=else`) are attached as Python variables in uppercase, eg as follows:
+Any URL parameters (eg `&name1=value1&something=else`) are attached as Python variables, eg as follows:
 
 ```python3
-NAME1='value1'
-SOMETHING='else'
+name1='value1'
+something='else'
 ```
 
 A number of "fixed" variables are also added at the start of the program, eg as follows:
@@ -316,7 +321,10 @@ _SASJS_DISPLAYNAME = 'Allan Bowe';
 _METAPERSON = _SASJS_DISPLAYNAME;
 _METAUSER = _SASJS_USERNAME;
 SASJSPROCESSMODE = 'Stored Program';
+_URL = '/SASjsApi/stp/execute'; # when the request path is known
 ```
+
+`_URL` is the original request path without scheme, host or query string. It is absent when unknown and cannot be overridden by request parameters.
 
 ### Input Files
 
@@ -390,7 +398,10 @@ A number of "fixed" variables are also added at the start of the program, eg as 
 ._METAPERSON <- ._SASJS_DISPLAYNAME;
 ._METAUSER <- ._SASJS_USERNAME;
 SASJSPROCESSMODE <- 'Stored Program';
+._URL <- '/SASjsApi/stp/execute'; # when the request path is known
 ```
+
+`._URL` is the original request path without scheme, host or query string. It is absent when unknown and cannot be overridden by request parameters.
 
 ### Input Files
 

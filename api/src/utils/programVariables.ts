@@ -86,13 +86,17 @@ export const asLiteral = (value: unknown): string =>
  * single quote, double quote, ampersand and percent sign are masked with a
  * macro quoting function - here %nrstr, which also stops & triggering macro
  * resolution. %nrstr cannot contain a bare unmatched quote or parenthesis, so
- * each of those is %-marked per the %STR rules.
+ * each of those is %-marked per the %STR rules. For request paths only,
+ * preserveSemicolons keeps semicolons inside %nrstr, which masks them safely.
  */
-export const asSasMacroValue = (value: unknown): string => {
+export const asSasMacroValue = (
+  value: unknown,
+  preserveSemicolons = false
+): string => {
   const text = value === undefined || value === null ? '' : String(value)
 
   return `%nrstr(${text
-    .replace(/;/g, ' ')
+    .replace(/;/g, preserveSemicolons ? ';' : ' ')
     .replace(/%/g, '%%')
     .replace(/(['"()])/g, '%$1')})`
 }

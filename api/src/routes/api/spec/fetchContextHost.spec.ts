@@ -1,5 +1,6 @@
 import './fetchContextDesktopEnv'
 import { mkdirSync, rmSync, writeFileSync } from 'fs'
+import http from 'http'
 import path from 'path'
 import request from 'supertest'
 import appPromise from '../../../app'
@@ -25,6 +26,10 @@ input.on('end', () => { fs.writeFileSync(weboutPath, JSON.stringify({ bytes, nam
     writeFileSync(
       path.join(programFolder, 'fetch.js'),
       `_webout = JSON.stringify(webout('FETCH'))`
+    )
+    writeFileSync(
+      path.join(programFolder, 'request-url.js'),
+      `_webout = JSON.stringify({ url: _URL })`
     )
     writeFileSync(
       path.join(programFolder, 'mutate.js'),
@@ -76,6 +81,77 @@ _webout = JSON.stringify({ count: _WEBIN_FILE_COUNT, entries, aliases: _WEBIN_FI
   })
 
   afterAll(() => rmSync(programFolder, { recursive: true, force: true }))
+
+  it('passes the real request path to the executing program, not the query value', async () => {
+    for (const route of [
+      '/SASjsApi/stp/execute',
+      '/api/stp/execute',
+      '/StoredProgram',
+      '/SASJobExecution/'
+    ]) {
+      const res = await request(app)
+        .get(`${route}?_program=/fetch-context-test/request-url&_URL=forged`)
+        .expect(200)
+      expect(JSON.parse(res.text)).toEqual({ url: route })
+      const post = await request(app)
+        .post(`${route}?_program=/fetch-context-test/request-url`)
+        .send({ _uRl: 'forged' })
+        .expect(200)
+      expect(JSON.parse(post.text)).toEqual({ url: route })
+    }
+  })
+
+  it('passes the code execution request path into submitted JS', async () => {
+    const res = await request(app)
+      .post('/api/code/execute?_URL=forged')
+      .send({ code: "console.log('REQUEST_PATH=' + _URL)", runTime: 'js' })
+      .expect(200)
+    expect(res.text).toContain('REQUEST_PATH=/api/code/execute')
+  })
+
+  it('passes only the original path from an absolute-form HTTP target', async () => {
+    const server = app.listen(0, '127.0.0.1')
+    try {
+      await new Promise<void>((resolve) => server.once('listening', resolve))
+      const address = server.address()
+      if (!address || typeof address === 'string') throw new Error('No port')
+      for (const route of [
+        '/sASjsApi/stp/execute/',
+        '/api/stp/execute',
+        '/StoredProgram',
+        '/SASJobExecution/'
+      ]) {
+        const result = await new Promise<{ status?: number; body: string }>(
+          (resolve, reject) => {
+            const req = http.request(
+              {
+                hostname: '127.0.0.1',
+                port: address.port,
+                method: 'GET',
+                path: `http://other.example:8080${route}?_program=/fetch-context-test/request-url&_URL=forged`,
+                headers: { host: 'other.example:8080' }
+              },
+              (res) => {
+                let body = ''
+                res.setEncoding('utf8')
+                res.on('data', (chunk: string) => (body += chunk))
+                res.on('end', () => resolve({ status: res.statusCode, body }))
+                res.on('error', reject)
+              }
+            )
+            req.on('error', reject)
+            req.end()
+          }
+        )
+        expect(result.status).toBe(200)
+        expect(JSON.parse(result.body)).toEqual({ url: route })
+      }
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      )
+    }
+  })
 
   it('normalizes every tier query name while preserving values and leaving the API unchanged', async () => {
     for (const method of ['get', 'post'] as const) {
