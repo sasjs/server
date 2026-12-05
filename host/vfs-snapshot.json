@@ -1014,7 +1014,7 @@
     },
     "/sasjs/drive/files/code/macro-core/base/mp_jsonout.sas": {
       "shard": 11,
-      "bytes": 13490
+      "bytes": 14664
     },
     "/sasjs/drive/files/code/macro-core/base/mp_lib2cards.sas": {
       "shard": 11,
@@ -1186,7 +1186,7 @@
     },
     "/sasjs/drive/files/code/macro-core/meta/mm_createwebservice.sas": {
       "shard": 12,
-      "bytes": 29168
+      "bytes": 29978
     },
     "/sasjs/drive/files/code/macro-core/meta/mm_deletedocument.sas": {
       "shard": 12,
@@ -1350,7 +1350,7 @@
     },
     "/sasjs/drive/files/code/macro-core/server/ms_createwebservice.sas": {
       "shard": 13,
-      "bytes": 28361
+      "bytes": 29171
     },
     "/sasjs/drive/files/code/macro-core/server/ms_deletefile.sas": {
       "shard": 13,
@@ -1430,7 +1430,7 @@
     },
     "/sasjs/drive/files/code/macro-core/viya/mv_createwebservice.sas": {
       "shard": 14,
-      "bytes": 38702
+      "bytes": 39512
     },
     "/sasjs/drive/files/code/macro-core/viya/mv_deletefoldermember.sas": {
       "shard": 14,
@@ -1478,7 +1478,7 @@
     },
     "/sasjs/drive/files/code/macro-core/viya/mv_getusergroups.sas": {
       "shard": 14,
-      "bytes": 3632
+      "bytes": 3626
     },
     "/sasjs/drive/files/code/macro-core/viya/mv_getusers.sas": {
       "shard": 14,
@@ -3087,25 +3087,25 @@
     {
       "id": 11,
       "file": "host/vfs-snapshot-11.json",
-      "bytes": 498462,
+      "bytes": 499636,
       "files": 142
     },
     {
       "id": 12,
       "file": "host/vfs-snapshot-12.json",
-      "bytes": 196191,
+      "bytes": 197001,
       "files": 45
     },
     {
       "id": 13,
       "file": "host/vfs-snapshot-13.json",
-      "bytes": 74413,
+      "bytes": 75223,
       "files": 14
     },
     {
       "id": 14,
       "file": "host/vfs-snapshot-14.json",
-      "bytes": 223547,
+      "bytes": 224351,
       "files": 33
     },
     {
