@@ -10,6 +10,8 @@ import {
   createViyaSASProgram
 } from '..'
 import { extractHeaders } from '../../../utils'
+import { getPreProgramVariables } from '../../../utils/getPreProgramVariables'
+import { desktopCaller } from '../../../utils/desktopIdentity'
 /**
  * The generated stored-program source is assembled by string concatenation, so
  * a caller-controlled value that is not escaped can close the literal it was
@@ -178,6 +180,83 @@ describe('generated stored-program source', () => {
   })
 
   describe('SAS', () => {
+    it('uses the desktop identity and the existing missing-user fallback', async () => {
+      const desktop = await desktopCaller()
+      const request = (user?: unknown) =>
+        ({
+          user,
+          headers: {},
+          cookies: {},
+          protocol: 'http',
+          get: () => 'localhost'
+        }) as any
+      const actual = getPreProgramVariables(request(desktop))
+      const fallback = getPreProgramVariables(request())
+      expect(actual.username).toBe(desktop.username)
+      expect(fallback.username).toBe('demo')
+      for (const identity of [actual, fallback]) {
+        const program = await createSASProgram(
+          '',
+          identity,
+          {},
+          session,
+          'webout',
+          'headers',
+          'token'
+        )
+        expect(program).toContain(
+          `%let SYS_COMPUTE_SESSION_OWNER=%nrstr(${identity.username});`
+        )
+      }
+    })
+    it.each([undefined, null, ''])(
+      'sets the compute owner to the same value as the username when it is %s',
+      async (username) => {
+        const program = await createSASProgram(
+          '/* stored program */',
+          { ...preProgramVariables, username },
+          { sYs_Compute_Session_Owner: 'forged' },
+          session,
+          'webout',
+          'headers',
+          'token'
+        )
+        expect(program).toContain('%let _sasjs_username=%nrstr();')
+        expect(program).toContain('%let SYS_COMPUTE_SESSION_OWNER=%nrstr();')
+        expect(
+          program.match(/^%let sys_compute_session_owner=.*;$/gim)
+        ).toEqual(['%let SYS_COMPUTE_SESSION_OWNER=%nrstr();'])
+      }
+    )
+    it.each([
+      'SYS_COMPUTE_SESSION_OWNER',
+      'sys_compute_session_owner',
+      'SyS_Compute_Session_Owner'
+    ])(
+      'sets the authenticated compute owner after caller parameter %s',
+      async (name) => {
+        const program = await createSASProgram(
+          '/* stored program */',
+          { ...preProgramVariables, username: "O'Brien&Co" },
+          { [name]: 'forged', ordinary: 'value' },
+          session,
+          'webout',
+          'headers',
+          'token'
+        )
+
+        const owner = "%let SYS_COMPUTE_SESSION_OWNER=%nrstr(O%'Brien&Co);"
+        expect(program).toContain(owner)
+        expect(program).toContain('%let ordinary=%nrstr(value);')
+        expect(program.indexOf(owner)).toBeGreaterThan(
+          program.indexOf('%let ordinary=%nrstr(value);')
+        )
+        const assignments =
+          program.match(/^%let sys_compute_session_owner=.*;$/gim) || []
+        expect(assignments[assignments.length - 1]).toBe(owner)
+      }
+    )
+
     it('masks the value the way the Viya compute server does', async () => {
       const program = await createSASProgram(
         '/* stored program */',
@@ -203,6 +282,33 @@ describe('generated stored-program source', () => {
   })
 
   describe('Viya SAS', () => {
+    it('leaves the native owner untouched with no spoof and preserves autoexec', async () => {
+      const program = await createViyaSASProgram(
+        '/* stored program */',
+        preProgramVariables,
+        {},
+        { userAutoExec: 'options nosource;' }
+      )
+      expect(program).not.toMatch(/^%let sys_compute_session_owner\s*=/im)
+      expect(program).toContain('options nosource;')
+    })
+    it.each([
+      'SYS_COMPUTE_SESSION_OWNER',
+      'sys_compute_session_owner',
+      'SyS_Compute_Session_Owner'
+    ])(
+      'never assigns the read-only compute owner, including caller parameter %s',
+      async (name) => {
+        const program = await createViyaSASProgram(
+          '/* stored program */',
+          preProgramVariables,
+          { [name]: 'forged', ordinary: 'value' }
+        )
+        expect(program).not.toMatch(/^%let sys_compute_session_owner\s*=/im)
+        expect(program).toContain('%let ordinary=%nrstr(value);')
+        expect(program).toContain('%let _sasjs_username=%nrstr(testsuser);')
+      }
+    )
     it('sets the process-mode marker under both names', async () => {
       const program = await createViyaSASProgram(
         '/* stored program */',

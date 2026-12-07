@@ -112,11 +112,11 @@ describe('processProgram (sasviya runtime)', () => {
     await deleteFolder(session.path)
   })
 
-  const run = () =>
+  const run = (vars = {}) =>
     processProgram(
       '%mv_webout(OPEN)',
       preProgramVariables,
-      {},
+      vars,
       session,
       weboutPath,
       headersPath,
@@ -145,6 +145,14 @@ describe('processProgram (sasviya runtime)', () => {
     const submitted = mockedExecuteViyaProgram.mock.calls[0][0]
     expect(submitted).toContain('%mv_webout(OPEN)')
     expect(submitted).not.toContain('filename _webout')
+  })
+
+  it('submits no compute owner assignment to Viya, even for a spoofed parameter', async () => {
+    mockedExecuteViyaProgram.mockResolvedValue({ webout: '', log: '' })
+    await run({ SyS_Compute_Session_Owner: 'forged' })
+    const submitted = mockedExecuteViyaProgram.mock.calls[0][0]
+    expect(submitted).not.toMatch(/^%let sys_compute_session_owner\s*=/im)
+    expect(submitted).toContain('%let _sasjs_username=%nrstr(testUser);')
   })
 
   it('records a Viya failure as a failed session without throwing', async () => {
