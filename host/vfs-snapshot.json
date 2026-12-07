@@ -702,7 +702,7 @@
     },
     "/sasjs/drive/files/code/macro-core/base/mf_getuser.sas": {
       "shard": 11,
-      "bytes": 1466
+      "bytes": 1840
     },
     "/sasjs/drive/files/code/macro-core/base/mf_getvalue.sas": {
       "shard": 11,
@@ -3103,7 +3103,7 @@
     {
       "id": 11,
       "file": "host/vfs-snapshot-11.json",
-      "bytes": 500144,
+      "bytes": 500518,
       "files": 142
     },
     {
