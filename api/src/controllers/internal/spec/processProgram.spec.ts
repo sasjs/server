@@ -1,6 +1,11 @@
 import path from 'path'
 import os from 'os'
-import { createFile, deleteFolder, generateTimestamp } from '@sasjs/utils'
+import {
+  createFile,
+  deleteFolder,
+  generateTimestamp,
+  readFile
+} from '@sasjs/utils'
 import { processProgram } from '../processProgram'
 import { Session, SessionState, PreProgramVars } from '../../../types'
 import {
@@ -94,6 +99,26 @@ describe('processProgram (SAS runtime)', () => {
       )
     ).resolves.toBeUndefined()
   }, 3000)
+
+  it('writes the trusted owner to the actual local SAS program', async () => {
+    session.state = SessionState.completed
+    await processProgram(
+      '%put hello world;',
+      preProgramVariables,
+      { sys_compute_session_owner: 'forged' },
+      session,
+      weboutPath,
+      headersPath,
+      tokenFile,
+      RunTimeType.SAS,
+      logPath
+    )
+    const program = await readFile(path.join(session.path, 'code.sas'))
+    expect(program).toContain(
+      '%let SYS_COMPUTE_SESSION_OWNER=%nrstr(testUser);'
+    )
+    expect(program).not.toMatch(/^%let sys_compute_session_owner=.*forged/im)
+  })
 
   it('resolves without throwing when the session completes normally', async () => {
     setTimeout(() => {

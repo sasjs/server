@@ -18,8 +18,11 @@ export const createSASProgram = async (
   otherArgs?: any
 ) => {
   const { safe: parameterNames, dropped } = partitionParameterNames(vars)
-  // _URL is owned by the host even when the request path is unknown.
-  const safe = parameterNames.filter((name) => name.toLowerCase() !== '_url')
+  // These names are host-owned even when no request path or username is known.
+  const safe = parameterNames.filter(
+    (name) =>
+      !['_url', 'sys_compute_session_owner'].includes(name.toLowerCase())
+  )
   reportDroppedParameterNames(dropped)
 
   const varStatments = safe.reduce(
@@ -35,6 +38,7 @@ export const createSASProgram = async (
   const preProgramVarStatments = `
 %let _sasjs_tokenfile=${asSasMacroValue(tokenFile)};
 %let _sasjs_username=${asSasMacroValue(preProgramVariables?.username)};
+${preProgramVariables?.username ? `%let SYS_COMPUTE_SESSION_OWNER=${asSasMacroValue(preProgramVariables.username)};` : ''}
 %let _sasjs_userid=${asSasMacroValue(preProgramVariables?.userId)};
 %let _sasjs_displayname=${asSasMacroValue(preProgramVariables?.displayName)};
 %let _sasjs_apiserverurl=${asSasMacroValue(preProgramVariables?.localServerUrl ?? preProgramVariables?.serverUrl)};

@@ -21,8 +21,12 @@ export const createViyaSASProgram = async (
   otherArgs?: any
 ) => {
   const { safe: parameterNames, dropped } = partitionParameterNames(vars)
+  // The compute owner is read-only on Viya; never emit a caller assignment.
   // _URL is owned by the host even when the request path is unknown.
-  const safe = parameterNames.filter((name) => name.toLowerCase() !== '_url')
+  const safe = parameterNames.filter(
+    (name) =>
+      !['_url', 'sys_compute_session_owner'].includes(name.toLowerCase())
+  )
   reportDroppedParameterNames(dropped)
 
   const varStatments = safe.reduce(
