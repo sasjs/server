@@ -210,7 +210,7 @@ describe('generated stored-program source', () => {
       }
     })
     it.each([undefined, null, ''])(
-      'does not create an empty compute owner when the username is %s',
+      'sets the compute owner to the same value as the username when it is %s',
       async (username) => {
         const program = await createSASProgram(
           '/* stored program */',
@@ -221,7 +221,11 @@ describe('generated stored-program source', () => {
           'headers',
           'token'
         )
-        expect(program).not.toMatch(/^%let sys_compute_session_owner=/im)
+        expect(program).toContain('%let _sasjs_username=%nrstr();')
+        expect(program).toContain('%let SYS_COMPUTE_SESSION_OWNER=%nrstr();')
+        expect(
+          program.match(/^%let sys_compute_session_owner=.*;$/gim)
+        ).toEqual(['%let SYS_COMPUTE_SESSION_OWNER=%nrstr();'])
       }
     )
     it.each([
