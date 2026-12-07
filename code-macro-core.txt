@@ -1,1 +1,1 @@
-@sasjs/core 8.0.6 (npm latest at build time)
+@sasjs/core 8.0.7 (npm latest at build time)

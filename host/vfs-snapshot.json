@@ -182,7 +182,7 @@
     },
     "/sasjs/drive/files/code/macro-core/mutation/mutations.json": {
       "shard": 0,
-      "bytes": 13285
+      "bytes": 15893
     },
     "/sasjs/drive/files/code/macro-core/mutation/run.mjs": {
       "shard": 0,
@@ -706,7 +706,7 @@
     },
     "/sasjs/drive/files/code/macro-core/base/mf_getvalue.sas": {
       "shard": 11,
-      "bytes": 2423
+      "bytes": 2711
     },
     "/sasjs/drive/files/code/macro-core/base/mf_getvarcount.sas": {
       "shard": 11,
@@ -3037,7 +3037,7 @@
     {
       "id": 0,
       "file": "host/vfs-snapshot-0.json",
-      "bytes": 242832,
+      "bytes": 245440,
       "files": 61
     },
     {
@@ -3103,7 +3103,7 @@
     {
       "id": 11,
       "file": "host/vfs-snapshot-11.json",
-      "bytes": 499856,
+      "bytes": 500144,
       "files": 142
     },
     {
