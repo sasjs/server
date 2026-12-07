@@ -234,8 +234,8 @@ try {
     )
   }
 
-  // Accept an all-keyword core macro via Monaco and type an argument at the
-  // final tab stop. The closing parenthesis must remain after the typed value.
+  // The CLI-generated all-keyword macro has an editable placeholder for each
+  // keyword. Exercise insertion, replacement, and navigation in Monaco.
   await evaluate(
     "testEditor.setValue('%mp_abort'); testEditor.setPosition({lineNumber:1,column:10}); testEditor.focus(); testEditor.trigger('test','editor.action.triggerSuggest',{})"
   )
@@ -244,11 +244,32 @@ try {
     'all-keyword core suggestion'
   )
   await key('Enter', 'Enter', 13)
-  assert.equal(await evaluate('testEditor.getValue()'), '%mp_abort()')
-  assert.equal(await selection(), '', 'all-keyword call has no selected text')
-  assert.equal(await evaluate('testEditor.getPosition().column'), 11, 'cursor is inside parentheses')
-  await call('Input.insertText', { text: 'iftrue=0' })
-  assert.equal(await evaluate('testEditor.getValue()'), '%mp_abort(iftrue=0)')
+  assert.equal(
+    await evaluate('testEditor.getValue()'),
+    '%mp_abort(mac = mac, msg = msg, iftrue = iftrue, errds = errds, mode = mode)'
+  )
+  assert.equal(await selection(), 'mac', 'first keyword value selected')
+  await call('Input.insertText', { text: 'caller' })
+  await key('Tab', 'Tab', 9)
+  assert.equal(await selection(), 'msg', 'Tab selects second keyword value')
+  await key('Tab', 'Tab', 9)
+  assert.equal(await selection(), 'iftrue', 'Tab selects third keyword value')
+  await call('Input.insertText', { text: '0' })
+  await key('Tab', 'Tab', 9)
+  assert.equal(await selection(), 'errds', 'Tab selects fourth keyword value')
+  await key('Tab', 'Tab', 9)
+  assert.equal(await selection(), 'mode', 'Tab selects fifth keyword value')
+  await key('Tab', 'Tab', 9)
+  assert.equal(await selection(), '', 'Tab exits keyword placeholders')
+  assert.equal(
+    await evaluate('testEditor.getValue()'),
+    '%mp_abort(mac = caller, msg = msg, iftrue = 0, errds = errds, mode = mode)'
+  )
+  await call('Input.insertText', { text: ';' })
+  assert.equal(
+    await evaluate('testEditor.getValue()'),
+    '%mp_abort(mac = caller, msg = msg, iftrue = 0, errds = errds, mode = mode);'
+  )
 
   // A platform-specific macro must show the installation warning in the
   // actual suggestion widget, not just in the provider's data.
