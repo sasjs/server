@@ -89,8 +89,8 @@ test('generates unmodified VS Code snippets with the actual CLI for the selected
     )
     assert.deepEqual(data.baseexample, {
       prefix: '%baseexample',
-      body: '%baseexample(${1:first})',
-      description: ['base description']
+      body: '%baseexample(${1:first}, option = ${2:option})',
+      description: 'base description'
     })
     assert.equal(Object.keys(data).length, folders.length + 2)
     const suites = JSON.parse(

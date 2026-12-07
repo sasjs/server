@@ -78,6 +78,13 @@ const generatedCore = JSON.parse(
 const generatedSuites = JSON.parse(
   readFileSync(new URL('../src/containers/Studio/internal/languages/coreSnippetSuites.json', import.meta.url), 'utf8')
 )
+for (const [name, snippet] of Object.entries(generatedCore)) {
+  check(
+    `${name}: completion preserves CLI description`,
+    typeof snippet.description === 'string' &&
+      byLabel.get(name)?.documentation === `${snippet.description}\n\nAvailability depends on your Drive and runtime.`
+  )
+}
 const generatedEntries = Object.keys(generatedCore).map((name) => ({ name, folder: generatedSuites[name] }))
 const bundledFolders = ['base', 'ddl', 'fcmp', 'lua', 'server']
 const additionalFolders = {
