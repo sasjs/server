@@ -80,7 +80,7 @@
     "jose": "5.10.0",
     "jsonwebtoken": "^9.0.3",
     "ldapjs": "2.3.3",
-    "mongoose": "^8.24.4",
+    "mongoose": "^8.24.10",
     "morgan": "^1.12.1",
     "multer": "^2.4.0",
     "rotating-file-stream": "^3.2.10",
@@ -125,7 +125,7 @@
     },
     "follow-redirects": "1.16.2",
     "glob": "14.0.6",
-    "minimatch": "11.0.9",
+    "minimatch": "11.0.10",
     "@sasjs/lint": "$@sasjs/lint"
   }
 }
