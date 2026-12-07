@@ -102,7 +102,7 @@ try {
     if (
       item.prefix !== `%${name}` ||
       typeof item.body !== 'string' ||
-      !Array.isArray(item.description)
+      typeof item.description !== 'string'
     )
       throw new Error(`Unexpected CLI snippet format for ${name}`)
   }

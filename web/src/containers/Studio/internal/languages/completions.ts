@@ -77,7 +77,7 @@ export const sasCompletionItems = (): CompletionSpec[] => {
         kind: FUNCTION,
         insertText: snippet.body,
         insertTextRules: INSERT_AS_SNIPPET,
-        documentation: `${snippet.description.join('\n')}\n\nAvailability depends on your Drive and runtime.`,
+        documentation: `${snippet.description}\n\nAvailability depends on your Drive and runtime.`,
         detail: `SASjs core - ${folder}${coreFolderNotes[folder] ? ` (${coreFolderNotes[folder]})` : ''}`
       }
     })
