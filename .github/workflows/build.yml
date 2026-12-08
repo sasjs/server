@@ -461,6 +461,9 @@ jobs:
       - name: Build the server
         working-directory: ./api
         run: npm run build
+        env:
+          # The forced macro download verifies the newest tag via api.github.com.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # A fresh database per run: the server only logs its seed lines the first
       # time it creates the admin account, and ADMIN_PASSWORD_INITIAL is required
