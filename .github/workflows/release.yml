@@ -252,8 +252,9 @@ jobs:
           SASJS_SERVER_GIT_HASH: ${{ github.sha }}
           # The build resolves the newest upstream SAS_PACKAGES tag on its own
           # (downloadMacros records the tag and checksum it used, which
-          # buildInfo carries into the binary) - no flag is needed. PINNED=1
-          # would hold it to the committed pin instead.
+          # buildInfo carries into the binary). There is no pinned fallback, so
+          # a resolution failure fails this step rather than shipping older
+          # macros.
           #
           # The resolved tag is verified against its tree through api.github.com,
           # which authenticates by token. Without one the request spends the

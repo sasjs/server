@@ -17,11 +17,7 @@ import { execSync } from 'child_process'
 import fs from 'fs'
 import path from 'path'
 
-import {
-  SAS_PACKAGES_RELEASE,
-  SAS_PACKAGES_RELEASE_SHA256,
-  resolvedReleaseFile
-} from '../scripts/downloadMacros'
+import { resolvedReleaseFile } from '../scripts/downloadMacros'
 
 const OUT_FILE = path.join(
   __dirname,
@@ -73,25 +69,17 @@ const coreVersion = (): string => {
 /**
  * The macros release the last download installed.
  *
- * A release build resolves the newest upstream tag, so the pin is only the
- * answer when nothing has been recorded yet - a fresh clone, or a build that
- * never ran `downloadMacros`.
+ * Every build runs `downloadMacros` (through `prebuild`), so the record is
+ * there; `unknown` is what a hand-started build that skipped it reports, rather
+ * than a version no binary carries.
  */
-const sasPackages = (): { release: string; sha256: string; source: string } => {
+const sasPackages = (): { release: string; sha256: string } => {
   try {
     const recorded = JSON.parse(fs.readFileSync(resolvedReleaseFile, 'utf8'))
 
-    return {
-      release: recorded.tag,
-      sha256: recorded.sha256,
-      source: recorded.source
-    }
+    return { release: recorded.tag, sha256: recorded.sha256 }
   } catch (error) {
-    return {
-      release: SAS_PACKAGES_RELEASE,
-      sha256: SAS_PACKAGES_RELEASE_SHA256,
-      source: 'pinned'
-    }
+    return { release: 'unknown', sha256: 'unknown' }
   }
 }
 
@@ -117,8 +105,7 @@ export const BUILD_INFO = {
   coreVersion: ${JSON.stringify(core)},
   sasPackages: {
     release: ${JSON.stringify(macros.release)},
-    sha256: ${JSON.stringify(macros.sha256)},
-    source: ${JSON.stringify(macros.source)}
+    sha256: ${JSON.stringify(macros.sha256)}
   }
 }
 `
@@ -144,13 +131,12 @@ if (
   field('gitHash') === gitHash &&
   field('coreVersion') === core &&
   field('release') === macros.release &&
-  field('sha256') === macros.sha256 &&
-  field('source') === macros.source
+  field('sha256') === macros.sha256
 ) {
   console.log(`buildInfo: unchanged (${version} ${gitHash})`)
 } else {
   fs.writeFileSync(OUT_FILE, contents)
   console.log(
-    `buildInfo: ${version} ${gitHash} built ${buildDate} (core ${core}, macros ${macros.release} ${macros.source})`
+    `buildInfo: ${version} ${gitHash} built ${buildDate} (core ${core}, macros ${macros.release})`
   )
 }

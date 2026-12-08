@@ -14,14 +14,15 @@ export interface BuildInfo {
    * formatting, still satisfies the type.
    */
   coreVersion?: string
-  /** The SAS_PACKAGES release the macros came from. */
+  /**
+   * The SAS_PACKAGES release the macros came from - always the newest upstream
+   * tag when the build resolved one, because builds have no pinned fallback.
+   */
   sasPackages?: {
     /** Upstream tag, e.g. `20261111`. */
     release: string
     /** SHA-256 of that release's archive. */
     sha256: string
-    /** `pinned`, `latest` (resolved by the release build) or `pinned-fallback`. */
-    source: string
   }
 }
 

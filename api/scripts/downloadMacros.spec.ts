@@ -17,12 +17,20 @@ import {
   newestTag,
   removeStaleDownloads,
   resolveRelease,
-  SAS_PACKAGES_RELEASE,
-  SAS_PACKAGES_RELEASE_SHA256,
   sasPackagesArchiveUrl,
   verifyAgainstTree,
   writeCacheManifest
 } from './downloadMacros'
+
+/**
+ * The upstream tag the fixtures stand in for. A spec resolves this instead of
+ * the real newest tag: the release under test is whatever the fixture archive
+ * holds, and no test reaches the forge.
+ */
+const FIXTURE_TAG = '20261111'
+
+/** A checksum a cache marker carries; any stable value proves the same thing. */
+const RELEASE_MARKER = 'a'.repeat(64)
 
 const sha256 = (buf: Buffer): string =>
   crypto.createHash('sha256').update(buf).digest('hex')
@@ -179,6 +187,11 @@ describe('downloadMacros', () => {
   ) =>
     downloadMacros(dir, cacheDir, forced, {
       resolvedReleasePath: path.join(root, 'resolved.json'),
+      // The release under test is the fixture archive, so the resolution is
+      // answered from the fixtures: no test reaches the forge, and none depends
+      // on which tag upstream published today.
+      listTags: async () => [FIXTURE_TAG],
+      fetchTree: async () => releaseTree(),
       ...options
     })
 
@@ -190,7 +203,7 @@ describe('downloadMacros', () => {
   const markCache = async (
     dir: string,
     names: string[],
-    release: string = SAS_PACKAGES_RELEASE_SHA256
+    release: string = RELEASE_MARKER
   ) => writeCacheManifest(dir, names, release)
 
   /**
@@ -230,7 +243,8 @@ describe('downloadMacros', () => {
         await cachedDownloadsAreCurrent(
           cache,
           path.join(cache, '.macrolist'),
-          false
+          false,
+          RELEASE_MARKER
         )
       ).toBe(false)
     })
@@ -243,7 +257,8 @@ describe('downloadMacros', () => {
         await cachedDownloadsAreCurrent(
           cache,
           path.join(cache, '.macrolist'),
-          false
+          false,
+          RELEASE_MARKER
         )
       ).toBe(true)
     })
@@ -259,7 +274,8 @@ describe('downloadMacros', () => {
         await cachedDownloadsAreCurrent(
           cache,
           path.join(cache, '.macrolist'),
-          false
+          false,
+          RELEASE_MARKER
         )
       ).toBe(false)
     })
@@ -269,16 +285,14 @@ describe('downloadMacros', () => {
       // the list: it cannot prove its contents, so it is fetched again.
       write(cache, ['mf_a.sas'])
       fs.writeFileSync(path.join(cache, '.macrolist'), 'mf_a.sas\n')
-      fs.writeFileSync(
-        path.join(cache, '.release-sha256'),
-        SAS_PACKAGES_RELEASE_SHA256
-      )
+      fs.writeFileSync(path.join(cache, '.release-sha256'), RELEASE_MARKER)
 
       expect(
         await cachedDownloadsAreCurrent(
           cache,
           path.join(cache, '.macrolist'),
-          false
+          false,
+          RELEASE_MARKER
         )
       ).toBe(false)
     })
@@ -286,16 +300,14 @@ describe('downloadMacros', () => {
     it('should answer false when a listed file is missing', async () => {
       write(cache, ['mf_a.sas'])
       fs.writeFileSync(path.join(cache, '.macrolist'), 'mf_a.sas\nmf_b.sas\n')
-      fs.writeFileSync(
-        path.join(cache, '.release-sha256'),
-        SAS_PACKAGES_RELEASE_SHA256
-      )
+      fs.writeFileSync(path.join(cache, '.release-sha256'), RELEASE_MARKER)
 
       expect(
         await cachedDownloadsAreCurrent(
           cache,
           path.join(cache, '.macrolist'),
-          false
+          false,
+          RELEASE_MARKER
         )
       ).toBe(false)
     })
@@ -307,7 +319,8 @@ describe('downloadMacros', () => {
         await cachedDownloadsAreCurrent(
           cache,
           path.join(cache, '.macrolist'),
-          false
+          false,
+          RELEASE_MARKER
         )
       ).toBe(false)
     })
@@ -320,7 +333,8 @@ describe('downloadMacros', () => {
         await cachedDownloadsAreCurrent(
           cache,
           path.join(cache, '.macrolist'),
-          true
+          true,
+          RELEASE_MARKER
         )
       ).toBe(false)
     })
@@ -335,7 +349,8 @@ describe('downloadMacros', () => {
           folder,
           cache,
           path.join(folder, '.macrolist'),
-          false
+          false,
+          RELEASE_MARKER
         )
       ).toBe(false)
       expect(listOf(folder)).toEqual(['mf_core.sas'])
@@ -357,7 +372,8 @@ describe('downloadMacros', () => {
         folder,
         cache,
         path.join(folder, '.macrolist'),
-        false
+        false,
+        RELEASE_MARKER
       )
 
       expect(installed).toBe(true)
@@ -385,7 +401,8 @@ describe('downloadMacros', () => {
           absent,
           cache,
           path.join(absent, '.macrolist'),
-          false
+          false,
+          RELEASE_MARKER
         )
       ).toBe(true)
       expect(listOf(absent)).toEqual(['mf_dl_a.sas'])
@@ -394,10 +411,7 @@ describe('downloadMacros', () => {
     it('should answer false when a cached macro is missing', async () => {
       write(folder, ['mf_core.sas'])
       write(cache, ['mf_dl_a.sas'])
-      fs.writeFileSync(
-        path.join(cache, '.release-sha256'),
-        SAS_PACKAGES_RELEASE_SHA256
-      )
+      fs.writeFileSync(path.join(cache, '.release-sha256'), RELEASE_MARKER)
       fs.writeFileSync(
         path.join(cache, '.macrolist'),
         'mf_dl_a.sas\nmf_dl_b.sas\n'
@@ -408,7 +422,8 @@ describe('downloadMacros', () => {
           folder,
           cache,
           path.join(folder, '.macrolist'),
-          false
+          false,
+          RELEASE_MARKER
         )
       ).toBe(false)
       expect(listOf(folder)).toEqual(['mf_core.sas'])
@@ -447,7 +462,11 @@ describe('downloadMacros', () => {
       fs.writeFileSync(path.join(cache, 'mf_dl_b.sas'), 'cached-b')
       await markCache(cache, ['mf_dl_a.sas', 'mf_dl_b.sas'])
 
-      await runDownload(folder, cache, false)
+      // The marker is what the cache claims, and this is the start that must
+      // trust it: with no archive host stubbed, a miss would leave for GitHub.
+      await runDownload(folder, cache, false, {
+        expectedSha256: RELEASE_MARKER
+      })
 
       // The cached content, not whatever GitHub would have served, proves the
       // branch replaced the download.
@@ -843,7 +862,6 @@ describe('downloadMacros', () => {
       await runDownload(folder, cache, true, {
         archiveUrl: stub.archiveUrl,
         waitSeconds: () => 0,
-        resolveLatest: true,
         listTags,
         fetchTree: async () => releaseTree(),
         resolvedReleasePath: record
@@ -852,14 +870,12 @@ describe('downloadMacros', () => {
       expect(stub.requests).toHaveLength(1)
       expect(JSON.parse(fs.readFileSync(record, 'utf8'))).toMatchObject({
         tag: '20270101',
-        source: 'latest',
         sha256: sha256(archive)
       })
 
       await runDownload(folder, cache, false, {
         archiveUrl: stub.archiveUrl,
         waitSeconds: () => 0,
-        resolveLatest: true,
         listTags,
         fetchTree: async () => releaseTree(),
         resolvedReleasePath: record
@@ -878,7 +894,6 @@ describe('downloadMacros', () => {
       await runDownload(folder, cache, true, {
         archiveUrl: stub.archiveUrl,
         waitSeconds: () => 0,
-        resolveLatest: true,
         listTags: async () => ['20270101'],
         fetchTree: async () => releaseTree(),
         resolvedReleasePath: record
@@ -887,7 +902,6 @@ describe('downloadMacros', () => {
       await runDownload(folder, cache, false, {
         archiveUrl: stub.archiveUrl,
         waitSeconds: () => 0,
-        resolveLatest: true,
         listTags: async () => ['20270202'],
         fetchTree: async () => releaseTree(),
         resolvedReleasePath: record
@@ -895,6 +909,24 @@ describe('downloadMacros', () => {
 
       expect(stub.requests).toHaveLength(2)
       expect(JSON.parse(fs.readFileSync(record, 'utf8')).tag).toBe('20270202')
+    })
+
+    it('should install nothing when the newest release cannot be listed', async () => {
+      // The rule this whole path exists for: no pinned fallback. A build that
+      // cannot resolve the newest release fails, and the folder it would have
+      // written to is left exactly as it was.
+      write(folder, ['mf_core.sas'])
+
+      await expect(
+        runDownload(folder, cache, true, {
+          listTags: async () => {
+            throw new Error('git: command not found')
+          },
+          archiveUrl: 'http://127.0.0.1:1/never-reached'
+        })
+      ).rejects.toThrow(/Could not list the SAS_PACKAGES release tags/)
+
+      expect(listOf(folder)).toEqual(['mf_core.sas'])
     })
 
     it('should stop when a macro does not match the tag it came from', async () => {
@@ -913,7 +945,6 @@ describe('downloadMacros', () => {
         runDownload(folder, cache, true, {
           archiveUrl: stub.archiveUrl,
           waitSeconds: () => 0,
-          resolveLatest: true,
           listTags: async () => ['20270101'],
           fetchTree: async () => tamperedTree,
           resolvedReleasePath: record
@@ -1024,28 +1055,14 @@ describe('downloadMacros', () => {
   })
 
   describe('resolveRelease', () => {
-    it('should use the pin when the build did not ask for the latest', async () => {
-      expect(await resolveRelease()).toEqual({
-        tag: SAS_PACKAGES_RELEASE,
-        expectedSha256: SAS_PACKAGES_RELEASE_SHA256,
-        source: 'pinned'
-      })
-    })
-
-    it('should take the newest tag when the build asks for the latest', async () => {
+    it('should take the newest tag and its tree', async () => {
       const tree = { 'SPF/Macros/mf_a.sas': 'abc' }
       const release = await resolveRelease({
-        resolveLatest: true,
         listTags: async () => ['20260101', '20261111', '20261002'],
         fetchTree: async () => tree
       })
 
-      expect(release.tag).toBe('20261111')
-      expect(release.source).toBe('latest')
-      // Nothing to verify the archive against - the tag was not known in advance
-      // - so the tag's own tree is what the download is checked against.
-      expect(release.expectedSha256).toBeUndefined()
-      expect(release.tree).toEqual(tree)
+      expect(release).toEqual({ tag: '20261111', tree })
     })
 
     it('should compare tags as numbers, not strings', () => {
@@ -1055,65 +1072,50 @@ describe('downloadMacros', () => {
 
     it('should ignore tags that are not dates', () => {
       // One `v1` or notes tag upstream would otherwise sort above every date
-      // and be resolved as "the newest release", then 404 the release build.
+      // and be resolved as "the newest release", then 404 the build.
       expect(newestTag(['v1', 'notes', '20261111'])).toBe('20261111')
       expect(newestTag(['v1', 'notes'])).toBeUndefined()
     })
 
-    it('should fall back to the pin, and say why, when the tags cannot be listed', async () => {
-      const release = await resolveRelease({
-        resolveLatest: true,
-        listTags: async () => {
-          throw new Error('git: command not found')
-        }
-      })
-
-      expect(release).toMatchObject({
-        tag: SAS_PACKAGES_RELEASE,
-        expectedSha256: SAS_PACKAGES_RELEASE_SHA256,
-        source: 'pinned-fallback'
-      })
-      expect(release.fallback).toContain('git: command not found')
+    // No fallback: a build that cannot resolve and verify the newest release
+    // stops. A pinned copy installed here would be the "old macros, reported as
+    // success" that this whole path exists to prevent.
+    it('should stop when the tags cannot be listed, naming the phase', async () => {
+      await expect(
+        resolveRelease({
+          listTags: async () => {
+            throw new Error('git: command not found')
+          }
+        })
+      ).rejects.toThrow(
+        /Could not list the SAS_PACKAGES release tags: git: command not found/
+      )
     })
 
-    it('should fall back to the pin when the repository lists no date tags', async () => {
-      const release = await resolveRelease({
-        resolveLatest: true,
-        listTags: async () => []
-      })
-
-      expect(release.source).toBe('pinned-fallback')
+    it('should stop when the repository lists no date tags', async () => {
+      await expect(
+        resolveRelease({ listTags: async () => [] })
+      ).rejects.toThrow(/lists no date-shaped release tags/)
     })
 
-    it('should fall back to the pin when the tag cannot be verified', async () => {
-      // No tree, nothing to check the archive against - and the pin has a
-      // checksum, so it is the safer release to ship.
-      const release = await resolveRelease({
-        resolveLatest: true,
-        listTags: async () => ['20270101'],
-        fetchTree: async () => {
-          throw new Error('403 rate limit exceeded')
-        }
-      })
-
-      expect(release).toMatchObject({
-        tag: SAS_PACKAGES_RELEASE,
-        expectedSha256: SAS_PACKAGES_RELEASE_SHA256,
-        source: 'pinned-fallback'
-      })
-      expect(release.fallback).toContain('rate limit')
-      expect(release.tree).toBeUndefined()
+    it('should stop when the tag cannot be verified against its tree', async () => {
+      await expect(
+        resolveRelease({
+          listTags: async () => ['20270101'],
+          fetchTree: async () => {
+            throw new Error('403 rate limit exceeded')
+          }
+        })
+      ).rejects.toThrow(
+        /Could not verify the SAS_PACKAGES release 20270101.*403 rate limit exceeded/
+      )
     })
   })
 
-  describe('pins', () => {
-    it('should pin the release tag, the archive URL and its checksum', () => {
-      expect(SAS_PACKAGES_RELEASE).toBe('20261111')
-      expect(sasPackagesArchiveUrl()).toBe(
+  describe('the archive URL', () => {
+    it('should be the tag it is given, so a build fetches what it resolved', () => {
+      expect(sasPackagesArchiveUrl('20261111')).toBe(
         'https://codeload.github.com/yabwon/SAS_PACKAGES/zip/refs/tags/20261111'
-      )
-      expect(SAS_PACKAGES_RELEASE_SHA256).toBe(
-        '8bbb0c1ae746faa3c9f1d0d136bce9337fd28fa89e1d9df1abc8d6ea763691c9'
       )
     })
   })
@@ -1143,7 +1145,12 @@ describe('downloadMacros', () => {
       write(folder, ['mf_core.sas', 'mf_dl_a.sas', 'mf_dl_b.sas'])
       write(cache, ['mf_stale.sas'])
 
-      await cacheDownloads(['mf_dl_a.sas', 'mf_dl_b.sas'], folder, cache)
+      await cacheDownloads(
+        ['mf_dl_a.sas', 'mf_dl_b.sas'],
+        folder,
+        cache,
+        RELEASE_MARKER
+      )
 
       expect(listOf(cache)).toEqual(['mf_dl_a.sas', 'mf_dl_b.sas'])
       expect(readList(cache)).toEqual(['mf_dl_a.sas', 'mf_dl_b.sas'])
@@ -1152,14 +1159,20 @@ describe('downloadMacros', () => {
     it('should write records a later start can verify', async () => {
       write(folder, ['mf_dl_a.sas', 'mf_dl_b.sas'])
 
-      await cacheDownloads(['mf_dl_a.sas', 'mf_dl_b.sas'], folder, cache)
+      await cacheDownloads(
+        ['mf_dl_a.sas', 'mf_dl_b.sas'],
+        folder,
+        cache,
+        RELEASE_MARKER
+      )
 
       expect(fs.existsSync(path.join(cache, '.content-sha256'))).toBe(true)
       expect(
         await cachedDownloadsAreCurrent(
           cache,
           path.join(cache, '.macrolist'),
-          false
+          false,
+          RELEASE_MARKER
         )
       ).toBe(true)
     })

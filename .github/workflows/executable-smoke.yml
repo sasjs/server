@@ -142,7 +142,8 @@ jobs:
         run: npm run build
         env:
           # The build resolves the newest SAS_PACKAGES tag and verifies it
-          # against that tag's tree through api.github.com - see build.yml.
+          # against that tag's tree through api.github.com - see build.yml. A
+          # resolution failure fails the build; there is no pinned fallback.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # One target on purpose: this runner can execute only its own platform's
