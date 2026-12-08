@@ -37,7 +37,7 @@ A build ships the macros, and `sas/sasautos` on the drive is rewritten from that
 
 Two things to check, in this order:
 
-1. `GET /SASjsApi/admin/diagnostics` reports the SAS_PACKAGES release this binary carries (`sasPackages.tag`), because every build resolves the newest upstream tag. If that names a date you recognise as current, the binary is fine.
+1. `GET /SASjsApi/admin/diagnostics` reports the SAS_PACKAGES release this binary carries (`sasPackages.release`), because every build resolves the newest upstream tag. If that names a date you recognise as current, the binary is fine.
 2. If it does, the stale copy is on the drive. List `sas/sas_packages` in Studio (or `GET /SASjsApi/drive/fileTree?_folderPath=/sas/sas_packages`), and remove the package folders you want re-installed. `%loadPackage()` re-reads whatever is there, so a package installed once stays at that version until it is replaced.
 
 A macro that reports its own version (`%mf_getversion`, or a package's own `%<pkg>_version`) reads the file in the folder it was loaded from, which is why the answer can name a year the server was not built in.

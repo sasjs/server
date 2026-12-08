@@ -25,9 +25,8 @@
  * packages.
  */
 
-/** The statuses the back end answers this module's two writes with. */
+/** The status the drive answers a create with when the name is already taken. */
 export const FILE_EXISTS = 409
-export const FILE_MISSING = 404
 
 /** One local file: what the browser gives us, and what the request needs. */
 export interface LocalFile {

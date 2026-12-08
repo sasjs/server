@@ -35,7 +35,7 @@ const RELEASE_MARKER = 'a'.repeat(64)
 const sha256 = (buf: Buffer): string =>
   crypto.createHash('sha256').update(buf).digest('hex')
 
-/** A byte-for-byte stand-in for the pinned release archive. */
+/** A byte-for-byte stand-in for the release archive the fixtures stand in for. */
 const zipOf = (entries: Record<string, string | Buffer>): Buffer => {
   const zip = new AdmZip()
 
@@ -48,7 +48,7 @@ const zipOf = (entries: Record<string, string | Buffer>): Buffer => {
   return zip.toBuffer()
 }
 
-/** The pinned archive's shape: SPF/Macros plus files the download must ignore. */
+/** The fixture archive's shape: SPF/Macros plus files the download must ignore. */
 const releaseArchive = (): Buffer =>
   zipOf({
     'SAS_PACKAGES-20261111/SPF/Macros/mf_getquoted.sas': '%quoted;',
@@ -265,7 +265,7 @@ describe('downloadMacros', () => {
 
     it('should answer false when a cached macro was altered after the download', async () => {
       // The marker names the release, but this proves the cache still holds it:
-      // an edited macro here would otherwise be installed as the pinned release.
+      // an edited macro here would otherwise be installed as the release.
       write(cache, ['mf_a.sas', 'mf_b.sas'])
       await markCache(cache, ['mf_a.sas', 'mf_b.sas'])
       fs.writeFileSync(path.join(cache, 'mf_b.sas'), '%put "tampered";')
@@ -483,7 +483,7 @@ describe('downloadMacros', () => {
       ])
     })
 
-    it('should download the pinned release archive and extract only its SPF/Macros files', async () => {
+    it('should download the release archive and extract only its SPF/Macros files', async () => {
       const archive = releaseArchive()
       stub = await serve(sends(200, archive))
 
@@ -575,7 +575,7 @@ describe('downloadMacros', () => {
 
     it('should install a macro byte for byte, including through the cache', async () => {
       // A macro that is not valid UTF-8: decoding it to a string and writing it
-      // back would put U+FFFD where the pinned archive had bytes, and the
+      // back would put U+FFFD where the archive had bytes, and the
       // archive checksum would then prove nothing about what was installed.
       const notUtf8 = Buffer.concat([
         Buffer.from('%put;', 'utf8'),
@@ -648,7 +648,7 @@ describe('downloadMacros', () => {
       expect(listOf(folder)).toEqual([])
     })
 
-    it('should refuse an archive whose checksum is not the pinned release', async () => {
+    it('should refuse an archive whose checksum is not the expected one', async () => {
       stub = await serve(sends(200, releaseArchive()))
 
       await expect(
