@@ -19,7 +19,6 @@ nav:
   - Developer Guide:
       - API: api.md
       - Sessions: sessions.md
-      - Retained Sessions (design): session-retention.md
       - Stored Programs: storedprograms.md
       - Testing VA embedding: testing-va-embed.md
   - Admin Guide:
