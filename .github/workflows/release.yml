@@ -258,8 +258,8 @@ jobs:
           #
           # The resolved tag is verified against its tree through api.github.com,
           # which authenticates by token. Without one the request spends the
-          # shared runner's unauthenticated budget, and a 403 there would quietly
-          # turn the release into a pinned one.
+          # shared runner's unauthenticated budget, and a 403 there fails this
+          # step.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # The packaged binary is the only artefact this release ships that runs on

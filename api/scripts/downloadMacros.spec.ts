@@ -483,6 +483,35 @@ describe('downloadMacros', () => {
       ])
     })
 
+    it('should install a warm cache without asking the forge anything', async () => {
+      // A start over an already-downloaded cache: no `git ls-remote`, no tree
+      // request, no api.github.com budget. The record names the release the
+      // cache holds and the content digest proves it still holds it, so the
+      // forge has nothing to add.
+      write(cache, ['mf_dl_a.sas'])
+      fs.writeFileSync(path.join(cache, 'mf_dl_a.sas'), 'cached-a')
+      await markCache(cache, ['mf_dl_a.sas'])
+      const record = path.join(root, 'resolved.json')
+      fs.writeFileSync(
+        record,
+        JSON.stringify({ tag: FIXTURE_TAG, sha256: RELEASE_MARKER })
+      )
+
+      const unreachable = async () => {
+        throw new Error('the forge was asked')
+      }
+
+      await runDownload(folder, cache, false, {
+        listTags: unreachable,
+        fetchTree: unreachable,
+        resolvedReleasePath: record
+      })
+
+      expect(fs.readFileSync(path.join(folder, 'mf_dl_a.sas'), 'utf8')).toBe(
+        'cached-a'
+      )
+    })
+
     it('should download the release archive and extract only its SPF/Macros files', async () => {
       const archive = releaseArchive()
       stub = await serve(sends(200, archive))
@@ -884,9 +913,12 @@ describe('downloadMacros', () => {
       expect(stub.requests).toHaveLength(1)
     })
 
-    it('should not trust a record made for another tag', async () => {
-      // Upstream moved between the two runs: the recorded checksum belongs to a
-      // different release, so the second run has to fetch rather than assert it.
+    it('should keep the cached release on a start, and re-resolve on a forced run', async () => {
+      // The record is what lets a start skip the forge: the cache it names was
+      // verified when it was written, so `npm start` over a warm cache asks
+      // nothing of git or api.github.com. A build is the other half of the rule
+      // - `prebuild` forces, so it resolves the newest tag and moves when
+      // upstream has.
       const archive = releaseArchive()
       stub = await serve(sends(200, archive))
       const record = path.join(root, 'resolved.json')
@@ -900,6 +932,17 @@ describe('downloadMacros', () => {
       })
 
       await runDownload(folder, cache, false, {
+        archiveUrl: stub.archiveUrl,
+        waitSeconds: () => 0,
+        listTags: async () => ['20270202'],
+        fetchTree: async () => releaseTree(),
+        resolvedReleasePath: record
+      })
+
+      expect(stub.requests).toHaveLength(1)
+      expect(JSON.parse(fs.readFileSync(record, 'utf8')).tag).toBe('20270101')
+
+      await runDownload(folder, cache, true, {
         archiveUrl: stub.archiveUrl,
         waitSeconds: () => 0,
         listTags: async () => ['20270202'],

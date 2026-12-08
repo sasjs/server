@@ -186,25 +186,34 @@ export const verifyAgainstTree = (
 }
 
 /**
- * The checksum the last download recorded for `tag`.
+ * The release a previous download recorded, if the record can be read.
  *
- * The archive is checked against the tag's tree rather than a committed
- * checksum, so this is what lets the second run in the same job - `initial`,
- * after `prebuild` downloaded - treat the cache the first run wrote as complete.
+ * The record is written once every file has been copied into the cache, so a
+ * readable one names a release that was installed and verified - which is what
+ * lets a start install from the cache without asking the forge anything.
  */
-const recordedSha256 = async (
-  tag: string,
+const recordedRelease = async (
   file: string = resolvedReleaseFile
-): Promise<string | undefined> => {
+): Promise<{ tag: string; sha256: string } | undefined> => {
   try {
     const recorded = JSON.parse(await fs.promises.readFile(file, 'utf8'))
 
-    return recorded.tag === tag && typeof recorded.sha256 === 'string'
-      ? recorded.sha256
+    return typeof recorded.tag === 'string' &&
+      typeof recorded.sha256 === 'string'
+      ? { tag: recorded.tag, sha256: recorded.sha256 }
       : undefined
   } catch (error) {
     return undefined
   }
+}
+
+const recordedSha256 = async (
+  tag: string,
+  file: string = resolvedReleaseFile
+): Promise<string | undefined> => {
+  const recorded = await recordedRelease(file)
+
+  return recorded?.tag === tag ? recorded.sha256 : undefined
 }
 
 /**
@@ -721,14 +730,43 @@ export const downloadMacros = async (
     resolvedReleasePath = resolvedReleaseFile
   }: DownloadMacrosOptions = {}
 ) => {
+  // The cache answers before the forge is asked. A record plus a marker plus the
+  // contents digest prove the cache holds the release it claims, and that
+  // release was verified against its tag's tree when it was downloaded - so a
+  // start over a warm cache needs no network at all, and the second run in a job
+  // (`prebuild` downloading, then `initial`) costs nothing.
+  //
+  // `--force` skips this, which is what keeps a build honest: `prebuild` forces,
+  // so a build always resolves the newest tag rather than installing whatever a
+  // previous run left behind.
+  if (!forced && expectedSha256 === undefined) {
+    const cached = await recordedRelease(resolvedReleasePath)
+
+    if (
+      cached &&
+      (await installFromCache(
+        folder,
+        cacheFolder,
+        path.join(folder, '.macrolist'),
+        false,
+        cached.sha256
+      ))
+    ) {
+      console.info(
+        `Macros installed from ${cacheFolder} (${cached.tag}); the forge was not asked (npm run downloadMacros -- --force resolves the newest release)`
+      )
+
+      return
+    }
+  }
+
   const release = await resolveRelease({ listTags, fetchTree })
   const url = archiveUrl ?? sasPackagesArchiveUrl(release.tag)
 
-  // A build runs twice in one job - `prebuild` forces a download, then
-  // `initial` installs from the cache it wrote - and the archive is verified
-  // against the tag's tree rather than a committed checksum, so the recorded
-  // checksum is what makes the second run a cache hit rather than a second
-  // 13 MB fetch. It is only trusted for the tag it was recorded for.
+  // Reached when there was no usable cache: the run resolves the newest tag, and
+  // a record for that same tag (a forced download earlier in this job, say) is
+  // what makes this a cache hit rather than a second 13 MB fetch. It is only
+  // trusted for the tag it was recorded for.
   const expected =
     expectedSha256 ?? (await recordedSha256(release.tag, resolvedReleasePath))
 
