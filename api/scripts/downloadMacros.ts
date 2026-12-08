@@ -801,7 +801,7 @@ export const downloadMacros = async (
 
   if (expected && actualSha256 !== expected)
     throw new Error(
-      `Failed to download the SAS_PACKAGES macros from ${url}: the archive's SHA-256 is ${actualSha256}, but ${release.tag} is ${expected}.`
+      `Failed to download the SAS_PACKAGES macros from ${url}: the archive's SHA-256 is ${actualSha256}, but the ${expectedSha256 === undefined ? 'recorded' : 'expected'} SHA-256 for ${release.tag} is ${expected}.`
     )
 
   const macros = await extractMacros(archive, url)

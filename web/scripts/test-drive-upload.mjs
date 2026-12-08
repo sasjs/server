@@ -256,6 +256,45 @@ check('several files are counted in the plural', () =>
   )
 )
 
+check('more than three kept conflicts are counted rather than listed', () => {
+  const said = describeUpload({
+    created: [],
+    conflicts: ['/a.sas', '/b.sas', '/c.sas', '/d.sas'],
+    refused: []
+  })
+  assert.equal(
+    said.message,
+    '"a.sas" was kept. "b.sas" was kept. "c.sas" was kept. and 1 more kept.'
+  )
+  assert.equal(said.failed, false)
+})
+
+check('a mixed batch names kept files and refusals beside uploads', () =>
+  assert.deepEqual(
+    describeUpload({
+      created: ['/dir/new.sas'],
+      conflicts: ['/dir/old.sas'],
+      refused: [{ path: '/dir/no.exe', reason: 'Invalid file extension' }]
+    }),
+    {
+      message:
+        '1 file uploaded. "old.sas" was kept. "no.exe" was not written: Invalid file extension',
+      failed: true
+    }
+  )
+)
+
+check('kept conflicts are named when nothing was uploaded', () =>
+  assert.deepEqual(
+    describeUpload({
+      created: [],
+      conflicts: ['/dir/old.sas', '/dir/other.sas'],
+      refused: []
+    }),
+    { message: '"old.sas" was kept. "other.sas" was kept.', failed: false }
+  )
+)
+
 check('a refusal is named beside what landed', () =>
   assert.deepEqual(
     describeUpload({

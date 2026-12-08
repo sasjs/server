@@ -296,6 +296,19 @@ try {
       })
   }
   await pickConflict()
+  await evaluate(
+    `[...document.querySelectorAll('[role=dialog] button')].find(el => el.textContent.trim() === 'Keep them').click()`
+  )
+  await until(
+    `document.body.textContent.includes('"orders.sas" was kept.')`,
+    'kept conflict reported'
+  )
+  assert.deepEqual(await evaluate('folderHarness.refreshes'), [])
+  assert.deepEqual(await evaluate('folderHarness.uploadRequests'), [
+    'post:/Public/demo/orders.sas'
+  ])
+
+  await pickConflict()
   await pressEscape()
   await until(
     '!document.querySelector("[role=dialog]")',

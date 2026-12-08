@@ -183,8 +183,8 @@ export const replaceFiles = async (
  * A notice that said "Uploaded" over a batch that dropped a blocked `.exe` would
  * leave the reader believing a file is on the drive when it is not.
  *
- * At most three reasons are named; the rest are counted, so a folder of rejected
- * files does not fill the screen with its own notice.
+ * At most three kept files and three refusals are named; the rest are counted,
+ * so a large batch does not fill the screen with its own notice.
  */
 export const describeUpload = (
   outcome: UploadOutcome
@@ -194,9 +194,19 @@ export const describeUpload = (
   const refused = outcome.refused
 
   const landed = written ? `${files(written)} uploaded.` : ''
+  const kept = outcome.conflicts
+    .slice(0, 3)
+    .map((path) => `"${path.split('/').pop()}" was kept.`)
+
+  if (outcome.conflicts.length > 3)
+    kept.push(`and ${outcome.conflicts.length - 3} more kept.`)
 
   if (!refused.length)
-    return { message: landed || 'Nothing to upload.', failed: false }
+    return {
+      message:
+        [landed, ...kept].filter(Boolean).join(' ') || 'Nothing to upload.',
+      failed: false
+    }
 
   const reasons = refused
     .slice(0, 3)
@@ -208,7 +218,7 @@ export const describeUpload = (
   if (refused.length > 3) reasons.push(`and ${refused.length - 3} more.`)
 
   return {
-    message: [landed, reasons.join(' ')].filter(Boolean).join(' '),
+    message: [landed, ...kept, reasons.join(' ')].filter(Boolean).join(' '),
     failed: true
   }
 }

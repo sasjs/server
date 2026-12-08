@@ -678,7 +678,8 @@ describe('downloadMacros', () => {
     })
 
     it('should refuse an archive whose checksum is not the expected one', async () => {
-      stub = await serve(sends(200, releaseArchive()))
+      const archive = releaseArchive()
+      stub = await serve(sends(200, archive))
 
       await expect(
         runDownload(folder, cache, true, {
@@ -686,10 +687,34 @@ describe('downloadMacros', () => {
           expectedSha256: sha256(Buffer.from('something else')),
           waitSeconds: () => 0
         })
-      ).rejects.toThrow(/SHA-256 is/)
+      ).rejects.toThrow(
+        `the archive's SHA-256 is ${sha256(archive)}, but the expected SHA-256 for ${FIXTURE_TAG} is ${sha256(Buffer.from('something else'))}`
+      )
 
       expect(listOf(folder)).toEqual([])
       expect(fs.existsSync(path.join(cache, '.macrolist'))).toBe(false)
+    })
+
+    it('should identify the recorded SHA-256 when a tag archive changes', async () => {
+      const archive = releaseArchive()
+      const recorded = sha256(Buffer.from('previous archive'))
+      const record = path.join(root, 'resolved.json')
+      fs.writeFileSync(
+        record,
+        JSON.stringify({ tag: FIXTURE_TAG, sha256: recorded })
+      )
+      stub = await serve(sends(200, archive))
+
+      await expect(
+        runDownload(folder, cache, true, {
+          archiveUrl: stub.archiveUrl,
+          resolvedReleasePath: record,
+          waitSeconds: () => 0
+        })
+      ).rejects.toThrow(
+        `the archive's SHA-256 is ${sha256(archive)}, but the recorded SHA-256 for ${FIXTURE_TAG} is ${recorded}`
+      )
+      expect(listOf(folder)).toEqual([])
     })
 
     it('should fail when the archive is not a zip', async () => {
