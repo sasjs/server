@@ -129,3 +129,5 @@ An empty log body is not the same as a missing one. Empty means the program has 
 Each session belongs to the user that created it, recorded when the session is made. The log, the output and the details are served to that user, or to an administrator; anyone else receives a `404`, because a session id is guessable and confirming it would confirm the guess. In desktop mode the single fixed local user owns every session.
 
 Results outlive the session for a limited time. `expiresAfterMins` on the trigger call asks to keep them that many minutes past completion; without it the folder is removed about 15 minutes after creation. A session id is therefore not a durable handle - fetch the log before the window closes, or copy it somewhere the server does not manage.
+
+A session is spent once it has run its program: the next request gets a different process, and with it an empty WORK, no macro variables, and the SAS startup cost again. Sharing one session across several runs - a "retain session" option in Studio - is designed but not built; see [Retained Sessions](session-retention.md) for the two ways it can be done.
