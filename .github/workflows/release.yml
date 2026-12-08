@@ -250,10 +250,11 @@ jobs:
           # release a binary is without downloading it again.
           SASJS_SERVER_VERSION: ${{ steps.publish.outputs.tag }}
           SASJS_SERVER_GIT_HASH: ${{ github.sha }}
-          # The macros come from the newest upstream tag rather than the pin;
-          # downloadMacros records the tag and checksum it used, which
-          # buildInfo then carries into the binary.
-          SASJS_SAS_PACKAGES_LATEST: '1'
+          # The build resolves the newest upstream SAS_PACKAGES tag on its own
+          # (downloadMacros records the tag and checksum it used, which
+          # buildInfo carries into the binary) - no flag is needed. PINNED=1
+          # would hold it to the committed pin instead.
+          #
           # The resolved tag is verified against its tree through api.github.com,
           # which authenticates by token. Without one the request spends the
           # shared runner's unauthenticated budget, and a 403 there would quietly

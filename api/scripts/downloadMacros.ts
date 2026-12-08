@@ -21,14 +21,16 @@ import {
 } from '../src/utils/file'
 
 /**
- * The SAS_PACKAGES release the macros are taken from by default, pinned so a
- * pull request and a local build are reproducible: the archive is fetched as one
+ * The SAS_PACKAGES release the macros are taken from when a build asks for the
+ * pin, rather than for the newest upstream tag: the archive is fetched as one
  * file from codeload and its SHA-256 is checked against
- * `SAS_PACKAGES_RELEASE_SHA256` below.
+ * `SAS_PACKAGES_RELEASE_SHA256` below. It is also what `resolveRelease` falls
+ * back to when the newest tag cannot be listed, so it must stay downloadable.
  *
- * A release build does not use the pin - it resolves the newest upstream tag
- * (see `resolveRelease`) and records it, so a published version carries the
- * freshest macros without anyone editing these constants.
+ * A build takes the newest upstream tag by default (see `resolveRelease`) and
+ * records it, so a published version carries the freshest macros without anyone
+ * editing these constants. `SASJS_SAS_PACKAGES_PINNED=1` asks for this pin
+ * instead.
  */
 export const SAS_PACKAGES_RELEASE = '20261111'
 
@@ -209,14 +211,24 @@ export const verifyAgainstTree = (
 }
 
 /**
- * Whether this build installs the newest upstream release. The release workflow
- * sets `SASJS_SAS_PACKAGES_LATEST`; a pull request, a local start and anything
- * built from the published package use the pin.
+ * Whether this build installs the newest upstream release.
+ *
+ * Yes, by default - every build is a build, so every one of them carries the
+ * macros as upstream has them. The pin exists for the cases that need
+ * reproducibility rather than freshness, and `SASJS_SAS_PACKAGES_PINNED=1` asks
+ * for it: a test run that must not depend on a tag published this morning, or a
+ * machine whose `git ls-remote` cannot reach the forge.
+ *
+ * `SASJS_SAS_PACKAGES_LATEST` is still honoured, so an existing pipeline that
+ * sets it keeps working, but nothing has to set it any more.
  */
-const latestRequested = (): boolean =>
-  ['1', 'true'].includes(
-    (process.env.SASJS_SAS_PACKAGES_LATEST || '').trim().toLowerCase()
+const latestRequested = (): boolean => {
+  const pinned = ['1', 'true'].includes(
+    (process.env.SASJS_SAS_PACKAGES_PINNED || '').trim().toLowerCase()
   )
+
+  return !pinned
+}
 
 /**
  * The checksum the last download recorded for `tag`.
@@ -243,11 +255,11 @@ const recordedSha256 = async (
 /**
  * Which release this download installs.
  *
- * The pin is the default, so a pull request and a developer build install the
- * release they were tested against. A release build asks for the newest tag
- * instead - it is the artefact that should carry the freshest macros - and
- * falls back to the pin, saying so, if the lookup fails: a release is better
- * shipped from a known release than not shipped.
+ * The newest upstream tag, because the artefact is what carries the macros and
+ * nobody should have to edit a constant to ship the current ones. The pin is the
+ * answer to `SASJS_SAS_PACKAGES_PINNED`, and the fallback when the tag cannot be
+ * listed or verified - a build is better shipped from a known release than not
+ * shipped, and `source: 'pinned-fallback'` says which happened.
  */
 export const resolveRelease = async ({
   resolveLatest = false,
@@ -747,8 +759,10 @@ const extractMacros = async (
  * The release's archive, its checksum verified when one is known, then the
  * SPF/Macros files extracted from it.
  *
- * Which release that is comes from `resolveRelease`: the pin by default, or the
- * newest upstream tag when the build asks for it.
+ * Which release that is comes from `resolveRelease`: whatever the caller asks
+ * for. The script (which is what a build runs) asks for the newest upstream tag
+ * - see `latestRequested` - while a function call in a test resolves nothing, so
+ * a unit test is a function of its inputs and never reaches the network.
  */
 export const downloadMacros = async (
   folder: string = sasJSCoreMacros,
@@ -759,7 +773,7 @@ export const downloadMacros = async (
     expectedSha256,
     waitSeconds = (attempt: number) => attempt * 5,
     timeoutMs = downloadTimeoutMs,
-    resolveLatest = latestRequested(),
+    resolveLatest = false,
     listTags,
     fetchTree,
     resolvedReleasePath = resolvedReleaseFile
@@ -844,4 +858,13 @@ export const downloadMacros = async (
 
 // Run only when invoked as a script, so a spec can import the helpers above
 // without starting a download.
-if (require.main === module) downloadMacros()
+//
+// The resolution is asked for HERE rather than defaulted in the function: a build
+// runs this file, so a build gets the newest upstream release, while a call from
+// a test resolves nothing and stays a function of its inputs. `--force` still
+// means "fetch again", and `SASJS_SAS_PACKAGES_PINNED=1` still means "the
+// committed pin instead".
+if (require.main === module)
+  downloadMacros(undefined, undefined, force, {
+    resolveLatest: latestRequested()
+  })

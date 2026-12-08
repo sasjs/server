@@ -214,6 +214,12 @@ jobs:
         run: npm run build
         env:
           CI: true
+          # The build resolves the newest SAS_PACKAGES tag and verifies the
+          # archive against that tag's tree through api.github.com, which
+          # authenticates by token. Without one the request spends the shared
+          # runner's unauthenticated budget, and a 403 there would quietly pin
+          # the build instead of failing it.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   build-web:
     runs-on: ubuntu-22.04

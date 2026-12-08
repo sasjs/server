@@ -29,3 +29,15 @@ Yes - just point to the sas executable in the SASHOME folder
 
 No.  If you are running University Edition, or the free / online learning instance, you cannot use SASjs.  This is because there is no connectivity outside of these environments.
 
+## Why does SAS Packages report an old version?
+
+Because the version a session sees is whatever is in the drive's package location at the time it runs - not what the build put there.
+
+A build ships the macros, and `sas/sasautos` on the drive is rewritten from that copy at every start. The **packages** live beside it, in `sas/sas_packages`, and that folder is the user's: `%installPackage()` writes into it, and it survives upgrades because deleting it would delete what people installed. A server that has been running since 2023 can therefore hold packages from 2023 while the binary beside them is current.
+
+Two things to check, in this order:
+
+1. `GET /SASjsApi/admin/diagnostics` reports the SAS_PACKAGES release this binary carries (`sasPackages.tag`), because every build resolves the newest upstream tag. If that names a date you recognise as current, the binary is fine.
+2. If it does, the stale copy is on the drive. List `sas/sas_packages` in Studio (or `GET /SASjsApi/drive/fileTree?_folderPath=/sas/sas_packages`), and remove the package folders you want re-installed. `%loadPackage()` re-reads whatever is there, so a package installed once stays at that version until it is replaced.
+
+A macro that reports its own version (`%mf_getversion`, or a package's own `%<pkg>_version`) reads the file in the folder it was loaded from, which is why the answer can name a year the server was not built in.

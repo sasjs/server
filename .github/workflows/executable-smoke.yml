@@ -140,6 +140,10 @@ jobs:
       - name: Build API
         working-directory: ./api
         run: npm run build
+        env:
+          # The build resolves the newest SAS_PACKAGES tag and verifies it
+          # against that tag's tree through api.github.com - see build.yml.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # One target on purpose: this runner can execute only its own platform's
       # binary, so building the others would add minutes and prove nothing.
