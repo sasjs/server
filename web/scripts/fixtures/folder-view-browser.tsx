@@ -18,6 +18,9 @@ let staleHeldTree = false
 let completedHeldTree = 0
 let typeOnPath = ''
 let refusedFolders: string[] = []
+let releaseUpload: (() => void) | undefined
+const uploadRequests: string[] = []
+const refreshes: string[] = []
 
 // React input tracking must see a native edit, not a direct assignment to its own
 // value setter. Dispatch during layout to model input before passive effects run.
@@ -135,6 +138,16 @@ axios.defaults.adapter = async (config) => {
     }
   }
 
+  if (url === '/SASjsApi/drive/file' && config.method !== 'get') {
+    const filePath = (config.data as FormData).get('filePath') as string
+    uploadRequests.push(`${config.method}:${filePath}`)
+    if (config.method === 'post') throw { response: { status: 409 } }
+    await new Promise<void>((resolve) => {
+      releaseUpload = resolve
+    })
+    return { config, status: 200, statusText: 'OK', headers: {}, data: {} }
+  }
+
   if (url === '/SASjsApi/drive/file') {
     const filePath = config.params?._filePath ?? ''
 
@@ -160,6 +173,9 @@ function Harness() {
     folderHarness: {
       calls,
       requests,
+      uploadRequests,
+      refreshes,
+      releaseUpload: () => releaseUpload?.(),
       // The component's own batch size, so the suite's expectations derive from it.
       batch: RESULTS_BATCH,
       setRefusedFolders: (paths: string[]) => {
@@ -218,6 +234,7 @@ function Harness() {
         node={node}
         onOpenFile={(filePath) => calls.push(`file:${filePath}`)}
         onOpenFolder={(folderPath) => calls.push(`folder:${folderPath}`)}
+        refreshFolder={(folderPath) => refreshes.push(folderPath)}
       />
       <EarlyTyping path={path} />
     </>

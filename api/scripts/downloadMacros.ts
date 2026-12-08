@@ -275,7 +275,7 @@ const writeResolvedRelease = async (
 
   await fs.promises.writeFile(
     file,
-    JSON.stringify({ ...recorded, sha256 }, null, 2) + '\n'
+    JSON.stringify({ ...recorded, sha256, source: 'latest' }, null, 2) + '\n'
   )
 }
 

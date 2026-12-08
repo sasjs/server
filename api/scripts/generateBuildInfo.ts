@@ -73,13 +73,17 @@ const coreVersion = (): string => {
  * there; `unknown` is what a hand-started build that skipped it reports, rather
  * than a version no binary carries.
  */
-const sasPackages = (): { release: string; sha256: string } => {
+const sasPackages = (): { release: string; sha256: string; source: string } => {
   try {
     const recorded = JSON.parse(fs.readFileSync(resolvedReleaseFile, 'utf8'))
 
-    return { release: recorded.tag, sha256: recorded.sha256 }
+    return {
+      release: typeof recorded.tag === 'string' ? recorded.tag : 'unknown',
+      sha256: typeof recorded.sha256 === 'string' ? recorded.sha256 : 'unknown',
+      source: typeof recorded.source === 'string' ? recorded.source : 'unknown'
+    }
   } catch (error) {
-    return { release: 'unknown', sha256: 'unknown' }
+    return { release: 'unknown', sha256: 'unknown', source: 'unknown' }
   }
 }
 
@@ -105,7 +109,8 @@ export const BUILD_INFO = {
   coreVersion: ${JSON.stringify(core)},
   sasPackages: {
     release: ${JSON.stringify(macros.release)},
-    sha256: ${JSON.stringify(macros.sha256)}
+    sha256: ${JSON.stringify(macros.sha256)},
+    source: ${JSON.stringify(macros.source)}
   }
 }
 `
@@ -131,7 +136,8 @@ if (
   field('gitHash') === gitHash &&
   field('coreVersion') === core &&
   field('release') === macros.release &&
-  field('sha256') === macros.sha256
+  field('sha256') === macros.sha256 &&
+  field('source') === macros.source
 ) {
   console.log(`buildInfo: unchanged (${version} ${gitHash})`)
 } else {

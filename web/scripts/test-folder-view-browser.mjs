@@ -273,6 +273,90 @@ try {
     'the folder page offers an upload button'
   )
 
+  // Exercise the real dialog with a conflicting POST and a held PATCH. Closing
+  // while the write is in flight must neither finish early nor allow another batch.
+  const pickConflict = async () => {
+    await evaluate(`(() => {
+      document.querySelector('[aria-label="Upload files to this folder"]').click()
+      const input = document.querySelector('[data-testid="drive-upload-input"]')
+      const files = new DataTransfer()
+      files.items.add(new File(['new content'], 'orders.sas', { type: 'text/plain' }))
+      input.files = files.files
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })()`)
+    await until('!!document.querySelector("[role=dialog]")', 'conflict dialog')
+  }
+  const pressEscape = async () => {
+    for (const type of ['keyDown', 'keyUp'])
+      await call('Input.dispatchKeyEvent', {
+        type,
+        key: 'Escape',
+        code: 'Escape',
+        windowsVirtualKeyCode: 27
+      })
+  }
+  await pickConflict()
+  await pressEscape()
+  await until(
+    '!document.querySelector("[role=dialog]")',
+    'idle dialog dismissed'
+  )
+  assert.deepEqual(await evaluate('folderHarness.refreshes'), [])
+
+  await pickConflict()
+  await evaluate(
+    `[...document.querySelectorAll('[role=dialog] button')].find(el => el.textContent.trim() === 'Replace').click()`
+  )
+  await until(
+    'folderHarness.uploadRequests.includes("patch:/Public/demo/orders.sas")',
+    'held replacement'
+  )
+  await until(
+    'document.body.textContent.includes("Replacing…")',
+    'replacement busy'
+  )
+  await pressEscape()
+  assert.equal(
+    await evaluate(
+      'document.querySelector(\'[aria-label="Upload files to this folder"]\').disabled'
+    ),
+    true,
+    'Escape must not finish the upload while replacement is in flight'
+  )
+  assert.equal(
+    await evaluate('!!document.querySelector("[role=dialog]")'),
+    true,
+    'Escape must not dismiss an in-flight replacement'
+  )
+  await evaluate(`(() => {
+    const container = document.querySelector('.MuiDialog-container')
+    container.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    container.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })()`)
+  assert.equal(
+    await evaluate('!!document.querySelector("[role=dialog]")'),
+    true,
+    'backdrop must not dismiss an in-flight replacement'
+  )
+  assert.equal(
+    await evaluate(
+      'document.querySelector(\'[aria-label="Upload files to this folder"]\').disabled'
+    ),
+    true,
+    'backdrop must not finish the upload while replacement is in flight'
+  )
+  assert.deepEqual(await evaluate('folderHarness.refreshes'), [])
+  await evaluate('folderHarness.releaseUpload()')
+  await until('folderHarness.refreshes.length === 1', 'replacement finished')
+  assert.deepEqual(await evaluate('folderHarness.refreshes'), ['/Public/demo'])
+  await until(
+    '!document.querySelector("[role=dialog]")',
+    'replacement dialog closes'
+  )
+  assert.ok(
+    await evaluate('document.body.textContent.includes("1 file uploaded.")')
+  )
+
   // --- the folder's own search -------------------------------------------------
 
   // The page carries the search box, not the header: the reader has opened THIS
@@ -419,10 +503,7 @@ try {
   const RESULTS_BATCH = await evaluate('folderHarness.batch')
   const MANY = 20
   const MANY3 = 37
-  assert.ok(
-    RESULTS_BATCH < MANY,
-    'the first fixture is larger than one batch'
-  )
+  assert.ok(RESULTS_BATCH < MANY, 'the first fixture is larger than one batch')
   assert.ok(
     RESULTS_BATCH * 3 < MANY3 && RESULTS_BATCH * 4 >= MANY3,
     'the second fixture needs three presses, the last one partial'
@@ -498,7 +579,12 @@ try {
   await until(showing(RESULTS_BATCH, MANY3), 'large result count')
   const pressKey = async (key, code, windowsVirtualKeyCode) => {
     for (const type of ['keyDown', 'keyUp'])
-      await call('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode })
+      await call('Input.dispatchKeyEvent', {
+        type,
+        key,
+        code,
+        windowsVirtualKeyCode
+      })
   }
   // The batches this fixture needs, each with the press that asks for it and the
   // result it should land on - the first of the ones it revealed.
@@ -518,20 +604,33 @@ try {
     const first = nameOf(revealed)
     const press = presses[index % presses.length]
     await evaluate(`${showMore}.focus()`)
-    assert.equal(await evaluate(`document.activeElement?.textContent.trim()`), 'Show more', 'show more receives focus')
+    assert.equal(
+      await evaluate(`document.activeElement?.textContent.trim()`),
+      'Show more',
+      'show more receives focus'
+    )
     await pressKey(press.key, press.code, press.keyCode)
     await until(showing(shown, MANY3), `batch ${shown}`)
     assert.equal(await count(), shown)
     assert.ok(
-      await evaluate(`document.activeElement?.innerText.includes(${JSON.stringify(first)})`),
+      await evaluate(
+        `document.activeElement?.innerText.includes(${JSON.stringify(first)})`
+      ),
       `focus moves to ${first}, the first newly revealed result`
     )
-    assert.equal(await evaluate(`document.activeElement?.getAttribute('role')`), 'button',
-      'the focused result has button semantics')
+    assert.equal(
+      await evaluate(`document.activeElement?.getAttribute('role')`),
+      'button',
+      'the focused result has button semantics'
+    )
     if (index === 0) {
       await pressKey('Tab', 'Tab', 9)
-      assert.ok(await evaluate(`document.activeElement?.innerText.includes(${JSON.stringify(nameOf(revealed + 1))})`),
-        'Tab proceeds through newly revealed results')
+      assert.ok(
+        await evaluate(
+          `document.activeElement?.innerText.includes(${JSON.stringify(nameOf(revealed + 1))})`
+        ),
+        'Tab proceeds through newly revealed results'
+      )
     }
     revealed = shown
     focusedName = first

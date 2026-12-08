@@ -46,6 +46,9 @@ describe('buildInfo', () => {
     expect(typeof info.coreVersion).toBe('string')
     expect(info.sasPackages?.release).toBeTruthy()
     expect(info.sasPackages?.sha256).toBeTruthy()
+    // This field is part of the public build-info contract, even in a checkout
+    // whose generated fallback does not know where the macros came from.
+    expect(info.sasPackages?.source).toBeTruthy()
   })
 
   it('formats the version with the commit for a support ticket', () => {

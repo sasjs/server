@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import axios from 'axios'
 import {
   Button,
@@ -49,15 +49,6 @@ interface Props {
    * about files that are already there, and nothing else.
    */
   onFinished: (outcome: UploadOutcome) => void
-  /**
-   * The control the reader clicks.
-   *
-   * A render prop rather than a styled button: the same flow is offered from the
-   * folder page (a button) and from the explorer's context menu (a menu item),
-   * and wrapping either in a button of this component's choosing would make one
-   * of them a button inside a menu item.
-   */
-  trigger: (open: () => void, busy: boolean) => React.ReactNode
 }
 
 /** The files a picker returned, as the drive helper needs them. */
@@ -76,7 +67,7 @@ const chosen = (files: FileList | null): File[] =>
  * dialog that said "Uploaded" while a blocked `.exe` was quietly dropped would
  * be the failure this whole component exists to avoid.
  */
-const FileUpload = ({ folderPath, onFinished, trigger }: Props) => {
+export const UploadButton = ({ folderPath, onFinished }: Props) => {
   const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<{
     files: File[]
@@ -172,10 +163,19 @@ const FileUpload = ({ folderPath, onFinished, trigger }: Props) => {
 
   return (
     <>
-      {trigger(open, busy)}
+      <Button
+        startIcon={<UploadFileIcon />}
+        onClick={open}
+        disabled={busy}
+        variant="outlined"
+        size="small"
+        aria-label="Upload files to this folder"
+      >
+        {busy ? 'Uploading…' : 'Upload'}
+      </Button>
       <Dialog
         open={pending !== null}
-        onClose={() => pending && done(pending.outcome)}
+        onClose={() => !busy && pending && done(pending.outcome)}
       >
         <DialogTitle>Replace existing files?</DialogTitle>
         <DialogContent>
@@ -203,28 +203,3 @@ const FileUpload = ({ folderPath, onFinished, trigger }: Props) => {
     </>
   )
 }
-
-/** The button the folder page shows. */
-export const UploadButton = ({
-  folderPath,
-  onFinished
-}: Omit<Props, 'trigger'>) => (
-  <FileUpload
-    folderPath={folderPath}
-    onFinished={onFinished}
-    trigger={(open, busy) => (
-      <Button
-        startIcon={<UploadFileIcon />}
-        onClick={open}
-        disabled={busy}
-        variant="outlined"
-        size="small"
-        aria-label="Upload files to this folder"
-      >
-        {busy ? 'Uploading…' : 'Upload'}
-      </Button>
-    )}
-  />
-)
-
-export default FileUpload

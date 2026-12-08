@@ -13,6 +13,7 @@ export const BUILD_INFO = {
   coreVersion: 'unknown',
   sasPackages: {
     release: 'unknown',
-    sha256: 'unknown'
+    sha256: 'unknown',
+    source: 'unknown'
   }
 }

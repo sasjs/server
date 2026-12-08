@@ -899,7 +899,8 @@ describe('downloadMacros', () => {
       expect(stub.requests).toHaveLength(1)
       expect(JSON.parse(fs.readFileSync(record, 'utf8'))).toMatchObject({
         tag: '20270101',
-        sha256: sha256(archive)
+        sha256: sha256(archive),
+        source: 'latest'
       })
 
       await runDownload(folder, cache, false, {
