@@ -250,16 +250,6 @@ jobs:
           # release a binary is without downloading it again.
           SASJS_SERVER_VERSION: ${{ steps.publish.outputs.tag }}
           SASJS_SERVER_GIT_HASH: ${{ github.sha }}
-          # The build resolves the newest upstream SAS_PACKAGES tag on its own
-          # (downloadMacros records the tag and checksum it used, which
-          # buildInfo carries into the binary). There is no pinned fallback, so
-          # a resolution failure fails this step rather than shipping older
-          # macros.
-          #
-          # The resolved tag is verified against its tree through api.github.com,
-          # which authenticates by token. Without one the request spends the
-          # shared runner's unauthenticated budget, and a 403 there fails this
-          # step.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # The packaged binary is the only artefact this release ships that runs on

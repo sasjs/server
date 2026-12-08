@@ -3,11 +3,6 @@
 # Append a "Bundled upstream" section to a GitHub release body: the @sasjs/core
 # version and the SAS_PACKAGES release the macros came from.
 #
-# A release resolves both upstreams at build time. @sasjs/core falls back to its
-# pin if the lookup fails; SAS_PACKAGES has no pin, and its lookup failing fails
-# the build. This section tells a reader what the published binary actually
-# carries.
-#
 # Run by .github/workflows/release.yml once the release has been published, so it
 # is only ever called for a tag that exists. It is idempotent: the section is
 # added once and skipped on any later run.
