@@ -29,7 +29,9 @@ export const getLogFolder = () => process.logsLoc
 export const getAppStreamConfigPath = () =>
   path.join(getSasjsDriveFolder(), 'appStreamConfig.json')
 
-export const getMacrosFolder = () =>
+export const getMacrosFolder = () => path.join(getFilesFolder(), 'sasautos')
+
+export const getLegacyMacrosFolder = () =>
   path.join(getSasjsDriveFolder(), 'sas', 'sasautos')
 
 export const getPackagesFolder = () =>

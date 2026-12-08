@@ -1,5 +1,10 @@
+import fs from 'fs'
 import { PreProgramVars, Session } from '../../types'
-import { generateFileUploadSasCode, getMacrosFolder } from '../../utils'
+import {
+  generateFileUploadSasCode,
+  getLegacyMacrosFolder,
+  getMacrosFolder
+} from '../../utils'
 import {
   asSasMacroValue,
   partitionParameterNames,
@@ -65,8 +70,20 @@ ${preProgramVariables?.requestPath ? `%let _URL=${asSasMacroValue(preProgramVari
 
 `
 
+  // An absent legacy library must not be inserted: SAS may disable autocall
+  // when a specified library cannot be opened.
+  const legacyMacros = getLegacyMacrosFolder()
+  let hasLegacyMacros = false
+  try {
+    hasLegacyMacros = (await fs.promises.stat(legacyMacros)).isDirectory()
+  } catch (error: any) {
+    if (error.code !== 'ENOENT') throw error
+  }
+  const sasautos = [`"${getMacrosFolder()}"`]
+  if (hasLegacyMacros) sasautos.push(`"${legacyMacros}"`)
+
   program = `
-options insert=(SASAUTOS="${getMacrosFolder()}");
+options insert=(SASAUTOS=(${sasautos.join(' ')}));
 
 /* runtime vars */
 ${varStatments}

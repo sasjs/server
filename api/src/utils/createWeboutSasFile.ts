@@ -2,7 +2,7 @@ import path from 'path'
 import { createFile } from '@sasjs/utils'
 import { getMacrosFolder } from './file'
 
-const fileContent = `%macro webout(action,ds,dslabel=,fmt=,missing=NULL,showmeta=NO,maxobs=MAX);
+export const fileContent = `%macro webout(action,ds,dslabel=,fmt=,missing=NULL,showmeta=NO,maxobs=MAX);
   %ms_webout(&action,ds=&ds,dslabel=&dslabel,fmt=&fmt
     ,missing=&missing
     ,showmeta=&showmeta
