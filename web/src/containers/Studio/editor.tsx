@@ -138,6 +138,8 @@ type SASjsEditorProps = {
   folderNode?: TreeNode | null
   /** Goes to a folder - a crumb, or a folder in the listing. */
   openFolder?: (folderPath: string) => void
+  /** Re-reads one folder from the server, after the drive has changed. */
+  refreshFolder?: (folderPath: string) => void
   /** Whether the page was opened to search this folder, so the box takes focus. */
   focusSearch?: boolean
   setSelectedFilePath: (filePath: string, refreshSideBar?: boolean) => void
@@ -157,6 +159,7 @@ const SASjsEditor = ({
   selectedFolderPath,
   folderNode,
   openFolder,
+  refreshFolder,
   focusSearch,
   setSelectedFilePath,
   tab,
@@ -475,6 +478,7 @@ const SASjsEditor = ({
           node={folderNode ?? null}
           onOpenFile={(filePath) => setSelectedFilePath(filePath)}
           onOpenFolder={(folderPath) => openFolder?.(folderPath)}
+          refreshFolder={refreshFolder}
           focusSearch={focusSearch}
         />
       ) : selectedFilePath && !runTimes.includes(selectedFileExtension) ? (
