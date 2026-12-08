@@ -130,6 +130,43 @@ export const executeLocalCompute = async (
     }
     throw new Error('Unregistered local script mock.')
   }
+  // A first-line SAS comment may declare a synthetic response in the existing
+  // trusted desktop JS mock mode. It is data, never SAS or JavaScript code.
+  // The exact-code registry above always takes precedence, including refusals.
+  // Require non-blank text after the header; this still proves no SAS execution.
+  const header =
+    /^ *\/\* SASJS_MOCK: ((?:(?!\*\/).)*) \*\/\r?\n(?=[\s\S]*\S)/.exec(code)
+  if (
+    header &&
+    process.env.MODE === 'desktop' &&
+    process.runTimes.length === 1 &&
+    process.runTimes[0] === RunTimeType.JS &&
+    ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(
+      req.socket?.remoteAddress ?? ''
+    )
+  ) {
+    let response: unknown
+    try {
+      response = JSON.parse(header[1])
+    } catch {
+      throw new Error('Invalid local comment mock.')
+    }
+    if (!response || typeof response !== 'object' || Array.isArray(response))
+      throw new Error('Invalid local comment mock.')
+    const value = response as Record<string, unknown>
+    if (
+      !['completed', 'failed', 'warning', 'error'].includes(
+        value.state as string
+      ) ||
+      typeof value.log !== 'string' ||
+      value.log.length > 1024 * 1024
+    )
+      throw new Error('Invalid local comment mock.')
+    return {
+      state: value.state as LocalComputeRun['state'],
+      log: `Mock Compute (not SAS)\n${value.log}`
+    }
+  }
   let matches = code === localComputeCode(selector as string)
   if (target && !matches && typeof selector === 'string') {
     // The adapter submits persisted code normalized from CRLF into lines.
@@ -196,7 +233,25 @@ export const executeLocalCompute = async (
     })
     const log = `JS mock (not SAS)\n${output.log}`
     if (output.failureReason) return { log, state: 'failed' as const }
-    return { webout: output.result.toString(), log }
+    // Only an explicit first-line directive in the authorized JS twin can
+    // provide a synthetic Compute outcome; never infer it from log or input.
+    const directive =
+      /^\/\/ SASJS_MOCK_OUTCOME: (completed|warning|error|failed)(?: ([0-9]+))?\r?$/.exec(
+        twin.split('\n', 1)[0]
+      )
+    const condition =
+      directive?.[2] === undefined ? undefined : Number(directive[2])
+    if (
+      condition !== undefined &&
+      (!Number.isSafeInteger(condition) || condition > 2147483647)
+    )
+      throw new Error('Invalid local JS mock condition code.')
+    return {
+      webout: output.result.toString(),
+      log,
+      ...(directive ? { state: directive[1] as LocalComputeRun['state'] } : {}),
+      ...(condition === undefined ? {} : { jobConditionCode: condition })
+    }
   } catch (error) {
     session.state = SessionState.failed
     throw error

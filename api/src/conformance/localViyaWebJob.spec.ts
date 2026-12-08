@@ -114,6 +114,89 @@ describe('local Viya web jobs', () => {
     if (saved.emulate === undefined) delete process.env.EMULATE_VIYA
     else process.env.EMULATE_VIYA = saved.emulate
   })
+  it('runs an explicitly enabled registered task twin and rejects an unknown task', async () => {
+    const previousJobs = process.env.LOCAL_VIYA_JS_JOBS
+    try {
+      process.env.LOCAL_VIYA_JS_JOBS = JSON.stringify({
+        '/Public/bridge/task': '/Public/bridge/capture.js'
+      })
+      const response = await request(listener)
+        .post(
+          '/SASJobExecution/?_program=/Public/bridge/task&_executionTasks=true'
+        )
+        .field('sasjs_tables', 'table1')
+        .field('sasjs1data', 'col:$char8.\r\nhello\r\n')
+        .expect(200)
+      expect(JSON.parse(response.text)).toMatchObject({
+        program: '/Public/bridge/task',
+        tables: 'table1',
+        data: 'col:$char8.\r\nhello\r\n'
+      })
+      const uploaded = await request(listener)
+        .post(
+          '/SASJobExecution/?_program=/Public/bridge/task&_executionTasks=true'
+        )
+        .attach(
+          'table1',
+          Buffer.from('col:$char8.\r\nhello;\r\n'),
+          'table1.csv'
+        )
+        .expect(200)
+      expect(JSON.parse(uploaded.text)).toMatchObject({
+        program: '/Public/bridge/task',
+        count: 1,
+        upload: 'col:$char8.\r\nhello;\r\n'
+      })
+      await request(listener)
+        .post(
+          '/SASJobExecution/?_program=/Public/bridge/capture&_executionTasks=true'
+        )
+        .expect(400)
+      await request(listener)
+        .post(
+          '/SASJobExecution/?_program=/Public/bridge/task&_executionTasks=true&_executionTasks=true'
+        )
+        .expect(400)
+      delete process.env.LOCAL_VIYA_JS_JOBS
+      await request(listener)
+        .post(
+          '/SASJobExecution/?_program=/Public/bridge/task&_executionTasks=true'
+        )
+        .expect(400)
+    } finally {
+      if (previousJobs === undefined) delete process.env.LOCAL_VIYA_JS_JOBS
+      else process.env.LOCAL_VIYA_JS_JOBS = previousJobs
+    }
+  })
+
+  it('returns parseable debug output for an enabled task twin', async () => {
+    const previousJobs = process.env.LOCAL_VIYA_JS_JOBS
+    try {
+      process.env.LOCAL_VIYA_JS_JOBS = JSON.stringify({
+        '/Public/bridge/task': '/Public/bridge/capture.js'
+      })
+      const response = await request(listener)
+        .post(
+          '/SASJobExecution/?_program=/Public/bridge/task&_executionTasks=true&_debug=128'
+        )
+        .field('sasjs1data', '</script><script>evil()</script>')
+        .expect(200)
+      expect(response.headers['content-type']).toMatch(/text\/html/)
+      const match = /src=(\/SASJobExecution\/\?_fileid=[^ >]+)/.exec(
+        response.text
+      )
+      expect(match).not.toBeNull()
+      const webout = await request(listener).get(match![1]).expect(200)
+      expect(JSON.parse(webout.text).data).toBe(
+        '</script><script>evil()</script>'
+      )
+      expect(response.text).not.toContain('<script>evil()</script>')
+    } finally {
+      if (previousJobs === undefined) delete process.env.LOCAL_VIYA_JS_JOBS
+      else process.env.LOCAL_VIYA_JS_JOBS = previousJobs
+    }
+  })
+
   it('exposes only a labelled mock SYSJOBID in the registered desktop mock', async () => {
     const previous = process.env.LOCAL_VIYA_JS_JOBS
     try {
@@ -659,6 +742,50 @@ describe('local Viya web jobs', () => {
     },
     30000
   )
+  it('propagates a registered twin outcome through the pinned Compute API', async () => {
+    const selector = '/Public/bridge/outcome'
+    const previous = process.env.LOCAL_VIYA_JS_JOBS
+    process.env.LOCAL_VIYA_JS_JOBS = JSON.stringify({
+      [selector]: '/Public/bridge/outcome.js'
+    })
+    await writeFile(
+      join(root, 'drive/files/Public/bridge/outcome.js'),
+      '// SASJS_MOCK_OUTCOME: warning 4\n_webout = "{}"'
+    )
+    try {
+      const { localComputeCode } = await import('../routes/viya/localJes')
+      const contexts = await request(listener)
+        .get('/compute/contexts')
+        .expect(200)
+      const session = await request(listener)
+        .post(`/compute/contexts/${contexts.body.items[0].id}/sessions`)
+        .send({})
+        .expect(201)
+      const base = `/compute/sessions/${session.body.id}`
+      const submitted = await request(listener)
+        .post(`${base}/jobs`)
+        .send({
+          code: [localComputeCode(selector)],
+          variables: { _program: selector }
+        })
+        .expect(201)
+      let job: any
+      for (let i = 0; i < 100; i++) {
+        job = (
+          await request(listener)
+            .get(`${base}/jobs/${submitted.body.id}`)
+            .expect(200)
+        ).body
+        if (['warning', 'completed', 'error', 'failed'].includes(job.state))
+          break
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+      expect(job).toMatchObject({ state: 'warning', jobConditionCode: 4 })
+    } finally {
+      if (previous === undefined) delete process.env.LOCAL_VIYA_JS_JOBS
+      else process.env.LOCAL_VIYA_JS_JOBS = previous
+    }
+  }, 30000)
   it('fails a Compute job whose _DEBUG is neither a level nor a keyword list, without running the twin', async () => {
     const { executeLocalCompute } = await import('../routes/viya/localCompute')
     const { localComputeCode } = await import('../routes/viya/localJes')
