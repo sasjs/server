@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useState } from 'react'
 import axios from 'axios'
 import {
   Button,
@@ -77,14 +77,49 @@ const chosen = (files: FileList | null): File[] =>
  * be the failure this whole component exists to avoid.
  */
 const FileUpload = ({ folderPath, onFinished, trigger }: Props) => {
-  const picker = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<{
     files: File[]
     outcome: UploadOutcome
   } | null>(null)
 
-  const open = () => picker.current?.click()
+  /**
+   * Opens the browser's file picker, on an input built for this one opening.
+   *
+   * The input is not rendered by this component, and that is deliberate: the
+   * folder page is guaranteed to carry exactly one `input` - its search box - and
+   * a permanently mounted file input is a second one, which broke that guarantee
+   * in the browser test the moment it appeared. A picker is an event, not a
+   * control on the page, so the element exists only while the dialog is open:
+   * created on click, removed once it has answered (or been cancelled).
+   *
+   * A fresh element each time also means no stale value: a picker reused for a
+   * second upload of the same file would not fire `change` at all.
+   */
+  const open = () => {
+    const input = document.createElement('input')
+
+    input.type = 'file'
+    input.multiple = true
+    input.style.display = 'none'
+    input.setAttribute('data-testid', 'drive-upload-input')
+
+    const finish = () => input.remove()
+
+    input.addEventListener('change', () => {
+      const files = chosen(input.files)
+
+      finish()
+      void onPicked(files)
+    })
+
+    // A cancelled dialog fires `cancel` in current browsers; the listener keeps
+    // the element from being left in the document where that is supported.
+    input.addEventListener('cancel', finish)
+
+    document.body.appendChild(input)
+    input.click()
+  }
 
   const done = (outcome: UploadOutcome) => {
     setPending(null)
@@ -92,13 +127,7 @@ const FileUpload = ({ folderPath, onFinished, trigger }: Props) => {
     onFinished(outcome)
   }
 
-  const onPicked = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = chosen(event.target.files)
-
-    // the same name twice in one session must reopen the picker, and a picker
-    // that still holds the last answer would not fire a change event
-    event.target.value = ''
-
+  const onPicked = async (files: File[]) => {
     if (!files.length) return
 
     setBusy(true)
@@ -144,14 +173,6 @@ const FileUpload = ({ folderPath, onFinished, trigger }: Props) => {
   return (
     <>
       {trigger(open, busy)}
-      <input
-        ref={picker}
-        type="file"
-        multiple
-        hidden
-        data-testid="drive-upload-input"
-        onChange={onPicked}
-      />
       <Dialog
         open={pending !== null}
         onClose={() => pending && done(pending.outcome)}

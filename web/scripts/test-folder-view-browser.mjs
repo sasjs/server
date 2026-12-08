@@ -258,6 +258,21 @@ try {
     'the page has a single search box'
   )
 
+  // --- uploading into this folder ----------------------------------------------
+
+  // Uploading is the drive's other write, and the page is where a reader who has
+  // opened the folder does it. The picker itself is not a control on the page:
+  // it is an input created for one opening, which is what keeps the count above
+  // at one.
+  assert.deepEqual(
+    await evaluate(`(() => {
+      const button = document.querySelector('[aria-label="Upload files to this folder"]')
+      return button ? { tag: button.tagName, busy: /uploading/i.test(button.innerText) } : null
+    })()`),
+    { tag: 'BUTTON', busy: false },
+    'the folder page offers an upload button'
+  )
+
   // --- the folder's own search -------------------------------------------------
 
   // The page carries the search box, not the header: the reader has opened THIS
