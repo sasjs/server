@@ -32,6 +32,9 @@ check('every user gets one home folder', () => {
   assert.equal(homeFolderFor('sysadmin'), '/home/sysadmin')
   assert.equal(homeFilePathFor('sysadmin'), '/home/sysadmin/program.sas')
   assert.equal(DEFAULT_PROGRAM_NAME, 'program.sas')
+  assert.equal(homeFilePathFor('sysadmin', 'js'), '/home/sysadmin/program.js')
+  assert.equal(homeFilePathFor('sysadmin', 'py'), '/home/sysadmin/program.py')
+  assert.equal(homeFilePathFor('sysadmin', 'r'), '/home/sysadmin/program.r')
 })
 
 check('the path is stable, so a reload lands on the same file', () => {

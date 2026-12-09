@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
 import AppContextProvider from './context/appContext'
+import RetainedSessionProvider from './context/retainedSessionContext'
 import { apiBaseUrl } from './utils/apiBaseUrl'
 
 import axios from 'axios'
@@ -37,7 +38,9 @@ const container = document.getElementById('root') as HTMLElement
 createRoot(container).render(
   <React.StrictMode>
     <AppContextProvider>
-      <App />
+      <RetainedSessionProvider>
+        <App />
+      </RetainedSessionProvider>
     </AppContextProvider>
   </React.StrictMode>
 )

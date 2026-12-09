@@ -159,3 +159,9 @@ jobs:
 
       - name: Boot the executable
         run: node .github/scripts/smoke-executable.mjs executables/${{ matrix.name }}
+
+      - name: Exercise packaged server mode with MongoDB
+        if: matrix.platform == 'linux'
+        env:
+          MONGOMS_VERSION: '8.2.6'
+        run: node .github/scripts/smoke-executable-mongodb.cjs executables/${{ matrix.name }}

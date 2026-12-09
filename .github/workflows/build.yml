@@ -402,6 +402,17 @@ jobs:
         run: |
           CHROMIUM="$(node -p "require('playwright').chromium.executablePath()")" npm --prefix ../web run test:folderview-browser
 
+      # The real-server case starts from source, without an API build. Startup
+      # seeds the Drive from this generated bundle and its .macrolist.
+      - name: Generate core macros for the real-server browser test
+        working-directory: ./api
+        run: npm run copySASjsCore
+
+      - name: Run retained session browser tests
+        working-directory: ./api
+        run: |
+          CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")" npm --prefix ../web run test:retained-browser
+
       - name: Run the browser tests
         working-directory: ./api
         # setupEnv.ts sets MODE/RUN_TIMES/NODE_PATH for the suite but no

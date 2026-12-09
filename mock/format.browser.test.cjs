@@ -12,7 +12,14 @@ const crafted = fs.readFileSync(
   path.join(__dirname, 'fixtures/mf_getfilesize.sas'),
   'utf8'
 )
-const craftedExpected = `%macro example();
+const craftedExpected = `/**
+  @file
+  @brief <Your brief here>
+
+  <h4> SAS Macros </h4>
+
+**/
+%macro example();
   %if &format=NO %then %do;
     &bytes
   %end;
@@ -56,7 +63,11 @@ async function main() {
     const page = await browser.newPage({
       viewport: { width: 1440, height: 900 }
     })
-    await page.goto(new URL('/studio/', url).href)
+    // The mock host may offer only JS execution; open a SAS file explicitly so
+    // formatting is determined by the file rather than the untitled runtime.
+    const studio = new URL('/studio/', url)
+    studio.searchParams.set('filePath', drivePath)
+    await page.goto(studio.href)
     await page.waitForFunction(() => window.__sasjsMockReady, null, {
       timeout: 30000
     })

@@ -2,9 +2,8 @@
  * Asserts the run time Studio picks for a file, and that opening a file moves it.
  *
  * A host can carry several run times side by side - `services/x.sas` and `services/x.js` under
- * the same folder - so the file in front of the user decides which one runs it. When its
- * extension names none of the host's run times, the host's first run time applies, which is the
- * priority SASjs Server documents for `RUN_TIMES` (`docs/pages/settings.md`).
+ * the same folder - so the file in front of the user decides which one runs it. A named
+ * file without a supported runtime does not select one; only an untitled buffer defaults.
  *
  * The rule is half of the feature. The other half is the hook's effect, and it is tested here
  * too: `applyRunTimeSelection` is what the effect calls, driven with a spy setter, so the
@@ -57,9 +56,10 @@ check(
   'js'
 )
 
-// an extension the host does not run falls back to its first run time
-check('an unknown extension', runTimeForPath('/a/notes.txt', browserMock), 'js')
-check('no extension at all', runTimeForPath('/a/program', sasServer), 'sas')
+// named files never fall back to a different runtime
+check('an unknown extension', runTimeForPath('/a/notes.txt', browserMock), '')
+check('an unsupported program', runTimeForPath('/a/test.py', ['js']), '')
+check('no extension at all', runTimeForPath('/a/program', sasServer), '')
 check('no path', runTimeForPath('', browserMock), 'js')
 
 // ---- the effect the hook runs ----------------------------------------------
@@ -83,9 +83,9 @@ check(
   '["js"]'
 )
 check(
-  'opening a file the host cannot run selects its first run time',
+  'opening a file the host cannot run preserves the selection',
   JSON.stringify(whenOpening('/a/notes.txt', browserMock)),
-  '["js"]'
+  '[]'
 )
 check(
   'opening an unsaved buffer selects the host default',
@@ -107,5 +107,5 @@ if (failures.length) {
 }
 
 console.log(
-  'Run time: the file extension decides, the host run times are the fallback, and opening a file moves the selection'
+  'Run time: supported files select their runtime; untitled buffers use the host default'
 )

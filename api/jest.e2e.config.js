@@ -6,6 +6,8 @@
 module.exports = {
   preset: 'ts-jest/presets/js-with-ts',
   testEnvironment: 'node',
+  // Test-only workaround for mongodb NODE-7832; keep the real driver and DB.
+  resolver: '<rootDir>/scripts/jest-mongodb-resolver.cjs',
   testMatch: ['<rootDir>/src/e2e/**/*.spec.ts'],
   // Sets the drive location and writes the fixture before the spec module is
   // imported: importing ../utils resolves the drive location as a side effect.

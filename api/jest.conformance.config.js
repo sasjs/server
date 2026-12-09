@@ -16,6 +16,8 @@
 module.exports = {
   preset: 'ts-jest/presets/js-with-ts',
   testEnvironment: 'node',
+  // Test-only workaround for mongodb NODE-7832; keep the real driver and DB.
+  resolver: '<rootDir>/scripts/jest-mongodb-resolver.cjs',
   testMatch: ['<rootDir>/src/conformance/**/*.spec.ts'],
   setupFiles: ['<rootDir>/src/setupEnv.ts'],
   testTimeout: 180000,

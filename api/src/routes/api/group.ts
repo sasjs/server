@@ -124,8 +124,8 @@ groupRouter.delete(
 
     const controller = new GroupController()
     try {
-      await controller.deleteGroup(uid)
-      res.status(200).send('Group Deleted!')
+      const response = await controller.deleteGroup(uid)
+      res.status(200).send(response)
     } catch (err: any) {
       res.status(err.code).send(err.message)
     }

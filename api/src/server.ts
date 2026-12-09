@@ -27,7 +27,14 @@ const drainSessions = async () => {
     process.sasSessionController
   ].filter(Boolean) as SessionController[]
 
-  await Promise.all(controllers.map((controller) => controller.drain()))
+  // Do not exit early if one controller fails while another still has children.
+  const results = await Promise.allSettled(
+    controllers.map((controller) =>
+      Promise.resolve().then(() => controller.drain())
+    )
+  )
+  const failure = results.find((result) => result.status === 'rejected')
+  if (failure?.status === 'rejected') throw failure.reason
 }
 
 appPromise.then(async (app: Express) => {
@@ -61,18 +68,21 @@ appPromise.then(async (app: Express) => {
   // the server is already answering rather than in front of its first impression.
   void warmFormatEngine()
 
+  let stopping = false
   const stop = async (signal: string) => {
+    if (stopping) return
+    stopping = true
     process.logger.info(`[server] ${signal} received, closing listeners`)
 
-    // waits for in-flight requests, with a ceiling of its own
-    await listeners.close()
-
-    // then the work those requests started. A session is a child process, and an
-    // exit that leaves one behind keeps a SAS licence seat (and the folder it is
-    // writing to) busy until its own idle ceiling expires - up to 15 minutes per
-    // pooled session, on every restart.
     try {
-      await drainSessions()
+      // Close starts retained-session draining immediately, while allowing in-flight
+      // HTTP requests to finish. Only then drain the regular session controllers:
+      // those requests may still create work that would otherwise be missed.
+      try {
+        await listeners.close()
+      } finally {
+        await drainSessions()
+      }
     } catch (error: any) {
       process.logger.error(
         '[server] draining sessions failed',

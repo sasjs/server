@@ -8,7 +8,8 @@ import {
   Get,
   Post,
   Delete,
-  Body
+  Body,
+  Produces
 } from 'tsoa'
 
 import Group, { GroupPayload, PUBLIC_GROUP_NAME } from '../model/Group'
@@ -194,10 +195,11 @@ export class GroupController {
    * @param uid The group's identifier
    * @example uid "12ByteString"
    */
+  @Produces('text/html')
   @Response(401, 'Admin account required')
   @Response(404, 'Group not found.')
   @Delete('{uid}')
-  public async deleteGroup(@Path() uid: string) {
+  public async deleteGroup(@Path() uid: string): Promise<string> {
     const group = await Group.findOne({ _id: uid })
     if (!group)
       throw {
@@ -206,7 +208,8 @@ export class GroupController {
         message: 'Group not found.'
       }
 
-    return await group.deleteOne()
+    await group.deleteOne()
+    return 'Group Deleted!'
   }
 }
 

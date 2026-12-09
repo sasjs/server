@@ -1,4 +1,11 @@
-import { Dispatch, SetStateAction, useEffect, useState } from 'react'
+import {
+  Dispatch,
+  SetStateAction,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react'
 
 import {
   Backdrop,
@@ -9,6 +16,9 @@ import {
   Tab,
   ToggleButton,
   ToggleButtonGroup,
+  Switch,
+  FormControlLabel,
+  Button,
   Tooltip,
   Typography
 } from '@mui/material'
@@ -42,6 +52,7 @@ import WebOutPreview from './internal/components/webout/weboutPreview'
 
 import { usePrompt } from '../../utils/hooks'
 import { languageForFile } from './internal/helper'
+import { runTimeForPath } from './internal/runTime'
 import {
   registerSasCompletions,
   registerSasHover,
@@ -50,7 +61,7 @@ import {
 } from './internal/languages'
 import useEditor from './internal/hooks/useEditor'
 import { RunTimeType } from '../../context/appContext'
-import { isImageFile, LogObject } from '../../utils'
+import { countLines, isImageFile, LogObject } from '../../utils'
 import { useColorMode, useSetting } from '../../utils/hooks'
 
 // Registered at import time, so Monaco knows the language before the first
@@ -132,6 +143,7 @@ const StyledTab = styled(Tab)(({ theme }) => ({
 
 type SASjsEditorProps = {
   selectedFilePath: string
+  onUntitledEdit: () => void
   /** The folder the URL names, when it names a folder instead of a file. */
   selectedFolderPath?: string
   /** The level the tree holds for that folder, or null until it has been read. */
@@ -156,6 +168,7 @@ defineEditorThemes()
 
 const SASjsEditor = ({
   selectedFilePath,
+  onUntitledEdit,
   selectedFolderPath,
   folderNode,
   openFolder,
@@ -207,8 +220,23 @@ const SASjsEditor = ({
     setReview,
     setOpenFilePathInputModal,
     setFileContent,
-    Snackbar
-  } = useEditor({ selectedFilePath, setSelectedFilePath, setTab })
+    Snackbar,
+    retainOn,
+    setRetainOn,
+    available,
+    retainedRuntimes,
+    sessionActive,
+    logText,
+    printText,
+    weboutText,
+    endReason,
+    terminate
+  } = useEditor({
+    selectedFilePath,
+    selectedFolderPath,
+    setSelectedFilePath,
+    setTab
+  })
 
   usePrompt(
     'Changes you made may not be saved.',
@@ -218,6 +246,28 @@ const SASjsEditor = ({
   // The dot on the save icon is the same news the unsaved-changes prompt
   // guards: the buffer holds edits the drive does not.
   const isDirty = prevFileContent !== fileContent
+
+  /* When Retain is on, the log/webout/listing tabs read the provider's
+     streamed text instead of the one-shot run's state. A minimal LogObject
+     lets LogComponent render the append-only log with its line count; there
+     are no parsed issues for a stream that is still being written. */
+  const displayRetained =
+    retainOn &&
+    (selectedRunTime === RunTimeType.SAS ||
+      selectedRunTime === RunTimeType.JS) &&
+    retainedRuntimes[selectedRunTime]
+  const displayLog: LogObject | string | undefined = displayRetained
+    ? { body: logText, linesCount: countLines(logText) }
+    : log
+  const displayWebout = displayRetained ? weboutText : webout
+  const displayPrintOutput = displayRetained ? printText : printOutput
+  const retainedLogRef = useRef<HTMLPreElement>(null)
+  const followLogRef = useRef(true)
+  useLayoutEffect(() => {
+    const element = retainedLogRef.current
+    if (element && followLogRef.current)
+      element.scrollTop = element.scrollHeight
+  }, [logText, displayRetained, tab])
 
   /* Which of the file's views is showing: the text, a rendering, or both. Only
      the files with a rendering offer the choice (displayMode.ts), and the choice
@@ -337,13 +387,18 @@ const SASjsEditor = ({
       // switch, the drive explorer and a window resize alike.
       options={{ automaticLayout: true }}
       editorDidMount={handleEditorDidMount}
-      onChange={(val) => setFileContent(val)}
+      onChange={(val) => {
+        if (!selectedFilePath && val !== fileContent) onUntitledEdit()
+        setFileContent(val)
+      }}
     />
   )
 
   // INFO: variable indicating if selected run type is SAS if there are any errors or warnings in the log
   const logWithErrorsOrWarnings =
-    selectedRunTime === RunTimeType.SAS && log && typeof log === 'object'
+    selectedRunTime === RunTimeType.SAS &&
+    displayLog &&
+    typeof displayLog === 'object'
 
   // The notable notes are listed by default and can be turned off. The Settings
   // panel writes the same key, so the value comes from the store rather than from
@@ -481,7 +536,7 @@ const SASjsEditor = ({
           refreshFolder={refreshFolder}
           focusSearch={focusSearch}
         />
-      ) : selectedFilePath && !runTimes.includes(selectedFileExtension) ? (
+      ) : selectedFilePath && !runTimeForPath(selectedFilePath, runTimes) ? (
         <Box sx={{ marginTop: '10px' }}>
           {!isImage && (
             <Box
@@ -556,14 +611,14 @@ const SASjsEditor = ({
               </Tooltip>
               <TabList onChange={handleTabChange} centered sx={{ flexGrow: 1 }}>
                 <StyledTab label="Code" value="code" />
-                {log && (
+                {(displayRetained || displayLog) && (
                   <StyledTab
                     label={logWithErrorsOrWarnings ? '' : 'log'}
                     value="log"
                     icon={
                       logWithErrorsOrWarnings ? (
                         <LogTabWithIcons
-                          log={log as LogObject}
+                          log={displayLog as LogObject}
                           notesListed={notesListed}
                           onToggleNotes={toggleNotes}
                         />
@@ -578,7 +633,7 @@ const SASjsEditor = ({
                     }}
                   />
                 )}
-                {webout && (
+                {(displayRetained || displayWebout) && (
                   <StyledTab
                     label={
                       <Tooltip title="Displays content from the _webout fileref">
@@ -588,7 +643,9 @@ const SASjsEditor = ({
                     value="webout"
                   />
                 )}
-                {printOutput && <StyledTab label="print" value="printOutput" />}
+                {(displayRetained || displayPrintOutput) && (
+                  <StyledTab label="print" value="printOutput" />
+                )}
               </TabList>
             </Box>
           </Box>
@@ -622,6 +679,72 @@ const SASjsEditor = ({
                   handleChangeRunTime={handleChangeRunTime}
                   handleRunBtnClick={handleRunBtnClick}
                 />
+                {available &&
+                  (selectedRunTime === RunTimeType.SAS ||
+                    selectedRunTime === RunTimeType.JS) &&
+                  retainedRuntimes[selectedRunTime] && (
+                    <FormControlLabel
+                      control={
+                        <Switch
+                          size="small"
+                          checked={retainOn}
+                          onChange={(e) => setRetainOn(e.target.checked)}
+                          aria-label="Retain session"
+                        />
+                      }
+                      label="Retain session"
+                      sx={{ ml: 1 }}
+                    />
+                  )}
+                {(available ||
+                  selectedRunTime === RunTimeType.PY ||
+                  selectedRunTime === RunTimeType.R) &&
+                  !(
+                    (selectedRunTime === RunTimeType.SAS ||
+                      selectedRunTime === RunTimeType.JS) &&
+                    retainedRuntimes[selectedRunTime]
+                  ) && (
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ ml: 1 }}
+                    >
+                      Retain is off: {selectedRunTime.toUpperCase()} runs are
+                      one-shot.
+                    </Typography>
+                  )}
+                {displayRetained && sessionActive && (
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1,
+                      ml: 1
+                    }}
+                  >
+                    <Typography variant="caption" color="success.main">
+                      {selectedRunTime === RunTimeType.SAS
+                        ? 'SAS session live - WORK persists'
+                        : 'JS interactive REPL live - state persists (not file execution)'}
+                    </Typography>
+                    <Button size="small" variant="outlined" onClick={terminate}>
+                      End
+                    </Button>
+                  </Box>
+                )}
+                {displayRetained && !sessionActive && (
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ ml: 1 }}
+                  >
+                    {endReason
+                      ? endReason === 'terminated'
+                        ? 'Session terminated'
+                        : `Session disconnected (${endReason})`
+                      : 'Session not connected'}
+                  </Typography>
+                )}
                 {displayToggle}
                 {fileMenu}
               </Box>
@@ -653,23 +776,42 @@ const SASjsEditor = ({
             </Box>
           </StyledTabPanel>
           <StyledTabPanel value="log">
-            {log && (
-              <LogComponent
-                log={log}
-                selectedRunTime={selectedRunTime}
-                notesListed={notesListed}
-              />
+            {displayRetained ? (
+              <pre
+                id="log"
+                ref={retainedLogRef}
+                onScroll={(event) => {
+                  const el = event.currentTarget
+                  followLogRef.current =
+                    el.scrollHeight - el.clientHeight - el.scrollTop < 4
+                }}
+                style={{
+                  whiteSpace: 'pre-wrap',
+                  overflow: 'auto',
+                  maxHeight: 'calc(100vh - 180px)'
+                }}
+              >
+                {logText}
+              </pre>
+            ) : (
+              displayLog && (
+                <LogComponent
+                  log={displayLog}
+                  selectedRunTime={selectedRunTime}
+                  notesListed={notesListed}
+                />
+              )
             )}
           </StyledTabPanel>
-          {webout && (
+          {(displayRetained || displayWebout) && (
             <StyledTabPanel value="webout">
-              <WebOutPreview output={webout} />
+              <WebOutPreview output={displayWebout ?? ''} />
             </StyledTabPanel>
           )}
-          {printOutput && (
+          {(displayRetained || displayPrintOutput) && (
             <StyledTabPanel value="printOutput">
               <div>
-                <pre>{printOutput}</pre>
+                <pre>{displayPrintOutput}</pre>
               </div>
             </StyledTabPanel>
           )}

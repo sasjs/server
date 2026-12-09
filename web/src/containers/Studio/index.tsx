@@ -34,7 +34,7 @@ import SideBar from './sideBar'
 import SASjsEditor from './editor'
 
 const Studio = () => {
-  const { username } = React.useContext(AppContext)
+  const { username, runTimes } = React.useContext(AppContext)
   const [searchParams, setSearchParams] = useSearchParams()
   const [selectedFilePath, setSelectedFilePath] = useState('')
   /**
@@ -66,6 +66,13 @@ const Studio = () => {
   // One default-file resolution per Studio session: a re-render or a tab
   // switch must not re-create the program or fight the user's open file.
   const defaultFileRequested = useRef(false)
+  // Never replace an active untitled buffer when delayed startup resolves.
+  const untitledOwned = useRef(false)
+  try {
+    if (localStorage.getItem('fileContent')) untitledOwned.current = true
+  } catch {
+    // The editor remains usable when browser storage is unavailable.
+  }
 
   // Refs, not state: these are consulted inside callbacks that must not be
   // rebuilt on every fetch, and a folder must never be requested twice.
@@ -302,6 +309,7 @@ const Studio = () => {
 
   const handleSelect = (filePath: string, refreshSideBar?: boolean) => {
     setSearchParams({ filePath })
+    setSelectedFilePath(filePath)
     setSelectedFolderPath('')
     if (refreshSideBar) fetchFolder(parentPathOf(filePath), true)
   }
@@ -314,7 +322,7 @@ const Studio = () => {
    * showed nothing - a file with no home. Studio now resolves one:
    *
    *   1. the file the user was last in, unless the drive says it is gone;
-   *   2. otherwise their default program, /home/<username>/program.sas.
+   *   2. otherwise their default program for the host's first runtime.
    *
    * "The drive says it is gone" means a 404 and nothing else: a check that could
    * not be answered - a refusal, a timeout, a 5xx - is not a deletion, and
@@ -340,6 +348,7 @@ const Studio = () => {
       selectedFilePath ||
       searchParams.get('filePath') ||
       searchParams.get('folderPath') ||
+      untitledOwned.current ||
       defaultFileRequested.current
     ) {
       setInitialising(false)
@@ -347,6 +356,11 @@ const Studio = () => {
       return
     }
 
+    // Do not invent a runtime while the host information is still loading.
+    if (!runTimes.length) {
+      setInitialising(false)
+      return
+    }
     defaultFileRequested.current = true
 
     let cancelled = false
@@ -393,6 +407,7 @@ const Studio = () => {
 
       if (remembered) {
         const presence = await listed(remembered)
+        if (cancelled || untitledOwned.current) return ''
 
         // An unanswered check opens the remembered file anyway: the editor's
         // own read will say what is wrong, and it says it about a path the
@@ -403,13 +418,15 @@ const Studio = () => {
         forgetLastFile(username)
       }
 
-      const filePath = homeFilePathFor(username)
+      if (cancelled || untitledOwned.current) return ''
+      const filePath = homeFilePathFor(username, runTimes[0])
 
       // Created only when it is not there. Posting regardless and treating the
       // refusal as success works, but it costs a 409 on every visit - a console
       // error beside a screen that behaved perfectly - so the listing above
       // answers the question the refusal was being used to ask.
       if ((await listed(filePath)) === 'present') return filePath
+      if (cancelled || untitledOwned.current) return ''
 
       const formData = new FormData()
       formData.append('file', new Blob([''], { type: 'text/plain' }))
@@ -429,11 +446,11 @@ const Studio = () => {
       // pointing the editor at the file: the deep-link walk can only open the
       // ancestors of a path whose top level is already in the tree.
       .then(async (filePath) => {
-        if (cancelled) return
+        if (cancelled || untitledOwned.current || !filePath) return
 
         await fetchFolder(ROOT_PATH, true)
 
-        if (cancelled) return
+        if (cancelled || untitledOwned.current) return
 
         handleSelect(filePath)
         setInitialising(false)
@@ -450,7 +467,7 @@ const Studio = () => {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedFilePath, username, searchParams])
+  }, [selectedFilePath, username, searchParams, runTimes])
 
   const removeFileFromTree = (path: string) => {
     if (treeRef.current) {
@@ -534,6 +551,9 @@ const Studio = () => {
       ) : (
         <SASjsEditor
           selectedFilePath={selectedFilePath}
+          onUntitledEdit={() => {
+            untitledOwned.current = true
+          }}
           selectedFolderPath={selectedFolderPath}
           folderNode={nodeAt(directoryData, selectedFolderPath)}
           openFolder={handleFolderSelect}

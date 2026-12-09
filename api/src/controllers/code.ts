@@ -24,6 +24,29 @@ import {
   RunTimeType,
   waitForSessionPid
 } from '../utils'
+import {
+  issueRetainedTicket,
+  retainedSessionsAvailable,
+  TicketResult
+} from '../retainedSessions/tickets'
+
+/**
+ * A single-use ticket for opening a retained SAS session over a websocket.
+ * The browser presents it on the `GET /SASjsApi/code/session` upgrade.
+ */
+export interface RetainedSessionTicketResponse {
+  ticket: string
+}
+
+export interface RetainedSessionTicketPayload {
+  /** Runtime to retain. Defaults to SAS if omitted. */
+  runtime?: 'sas' | 'js'
+}
+
+export interface RetainedSessionCapabilityResponse {
+  available: boolean
+  runtimes: { sas: boolean; js: boolean }
+}
 
 interface ExecuteCodePayload {
   /**
@@ -270,7 +293,53 @@ export class CodeController {
 
     return formatText(body.code, lintConfig, reprint ? { reprint } : {})
   }
+
+  /**
+   * Reports which retained Unix runtimes this server can host.
+   * The caller's execute permission is checked separately when issuing a ticket.
+   * @summary Check retained session capability
+   */
+  @Response(401, 'Unauthorized')
+  @Get('/retained-session')
+  public async getRetainedSessionCapability(): Promise<RetainedSessionCapabilityResponse> {
+    const sas = retainedSessionsAvailable('sas')
+    const js = retainedSessionsAvailable('js')
+    return { available: sas || js, runtimes: { sas, js } }
+  }
+
+  /**
+   * Mints a single-use ticket for a retained (live) SAS session.
+   *
+   * Studio's Retain toggle calls this before opening a websocket to
+   * `/SASjsApi/code/session`. The ticket carries the caller's identity across
+   * the upgrade, where express-session and CSRF middleware do not run and a
+   * browser cannot set an Authorization header. It is refused with 404 when
+   * this server cannot host the requested runtime and with 403 when the caller
+   * may not execute code.
+   *
+   * @summary Mint a ticket for a retained SAS or JavaScript session
+   */
+  @Response(400, 'Unsupported runtime.')
+  @Response(401, 'Unauthorized')
+  @Response(403, 'You are not permitted to run code on this server.')
+  @Response(404, 'Retained sessions are not available on this server.')
+  @Post('/retained-session')
+  public async createRetainedSessionTicket(
+    @Request() request: express.Request,
+    @Body() body: RetainedSessionTicketPayload
+  ): Promise<RetainedSessionTicketResponse> {
+    // The manual Express route and tsoa both pass the parsed body on request.
+    void body
+    const result = await createRetainedSessionTicket(request)
+    if (!result.ok) throw { code: result.status, message: result.message }
+    return { ticket: result.ticket }
+  }
 }
+
+/** Shared by the documented controller and the express route that answers it. */
+export const createRetainedSessionTicket = async (
+  req: express.Request
+): Promise<TicketResult> => issueRetainedTicket(req)
 
 const executeCode = async (
   req: express.Request,

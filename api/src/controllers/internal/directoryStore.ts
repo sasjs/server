@@ -9,6 +9,7 @@ import { randomBytes } from 'crypto'
 
 import Group, { IGroupDocument } from '../../model/Group'
 import User, { IUserDocument } from '../../model/User'
+import { AuthProviderType } from '../../utils/verifyEnvVariables'
 
 /**
  * The five store methods a directory import needs, over Mongoose.
@@ -61,7 +62,9 @@ export const mongoDirectoryStore = (): DirectoryStore => ({
       isAdmin: input.isAdmin,
       isActive: input.isActive,
       needsToUpdatePassword: false,
-      ...(input.authProvider ? { authProvider: input.authProvider } : {})
+      ...(input.authProvider
+        ? { authProvider: input.authProvider as AuthProviderType }
+        : {})
     })
 
     return userRecord(created)
@@ -74,7 +77,9 @@ export const mongoDirectoryStore = (): DirectoryStore => ({
       name: input.name,
       description: input.description,
       isActive: input.isActive,
-      ...(input.authProvider ? { authProvider: input.authProvider } : {})
+      ...(input.authProvider
+        ? { authProvider: input.authProvider as AuthProviderType }
+        : {})
     })
 
     return groupRecord(created)

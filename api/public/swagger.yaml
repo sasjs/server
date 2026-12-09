@@ -740,6 +740,44 @@ components:
                 - code
             type: object
             additionalProperties: false
+        RetainedSessionCapabilityResponse:
+            properties:
+                available:
+                    type: boolean
+                runtimes:
+                    properties:
+                        js:
+                            type: boolean
+                        sas:
+                            type: boolean
+                    required:
+                        - js
+                        - sas
+                    type: object
+            required:
+                - available
+                - runtimes
+            type: object
+            additionalProperties: false
+        RetainedSessionTicketResponse:
+            description: "A single-use ticket for opening a retained SAS session over a websocket.\nThe browser presents it on the `GET /SASjsApi/code/session` upgrade."
+            properties:
+                ticket:
+                    type: string
+            required:
+                - ticket
+            type: object
+            additionalProperties: false
+        RetainedSessionTicketPayload:
+            properties:
+                runtime:
+                    type: string
+                    enum:
+                        - sas
+                        - js
+                    description: 'Runtime to retain. Defaults to SAS if omitted.'
+            type: object
+            additionalProperties: false
         PublishedApp:
             description: 'What a published app is reported as, on the deploy answer.'
             properties:
@@ -1120,20 +1158,6 @@ components:
             required:
                 - name
                 - description
-            type: object
-            additionalProperties: false
-        DeleteResult:
-            properties:
-                acknowledged:
-                    type: boolean
-                    description: 'Indicates whether this write result was acknowledged. If not, then all other members of this result will be undefined.'
-                deletedCount:
-                    type: number
-                    format: double
-                    description: 'The number of documents that were deleted'
-            required:
-                - acknowledged
-                - deletedCount
             type: object
             additionalProperties: false
         ModeType:
@@ -1938,6 +1962,57 @@ paths:
                     application/json:
                         schema:
                             $ref: '#/components/schemas/FormatCodePayload'
+    /SASjsApi/code/retained-session:
+        get:
+            operationId: GetRetainedSessionCapability
+            responses:
+                '200':
+                    description: Ok
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RetainedSessionCapabilityResponse'
+                '401':
+                    description: Unauthorized
+            description: "Reports which retained Unix runtimes this server can host.\nThe caller's execute permission is checked separately when issuing a ticket."
+            summary: 'Check retained session capability'
+            tags:
+                - Code
+            security:
+                -
+                    bearerAuth: []
+            parameters: []
+        post:
+            operationId: CreateRetainedSessionTicket
+            responses:
+                '200':
+                    description: Ok
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RetainedSessionTicketResponse'
+                '400':
+                    description: 'Unsupported runtime.'
+                '401':
+                    description: Unauthorized
+                '403':
+                    description: 'You are not permitted to run code on this server.'
+                '404':
+                    description: 'Retained sessions are not available on this server.'
+            description: "Mints a single-use ticket for a retained (live) SAS session.\n\nStudio's Retain toggle calls this before opening a websocket to\n`/SASjsApi/code/session`. The ticket carries the caller's identity across\nthe upgrade, where express-session and CSRF middleware do not run and a\nbrowser cannot set an Authorization header. It is refused with 404 when\nthis server cannot host the requested runtime and with 403 when the caller\nmay not execute code."
+            summary: 'Mint a ticket for a retained SAS or JavaScript session'
+            tags:
+                - Code
+            security:
+                -
+                    bearerAuth: []
+            parameters: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RetainedSessionTicketPayload'
     /SASjsApi/drive/deploy:
         post:
             operationId: Deploy
@@ -2840,9 +2915,9 @@ paths:
                 '200':
                     description: Ok
                     content:
-                        application/json:
+                        text/html:
                             schema:
-                                $ref: '#/components/schemas/DeleteResult'
+                                type: string
                 '401':
                     description: 'Admin account required'
                 '404':

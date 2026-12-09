@@ -16,7 +16,7 @@ Run SAS or JS code in a single interface! Just select your preferred runtime fro
 
 The running man runs the code - the selection when there is one, otherwise the whole buffer - and Ctrl+Enter does the same from the keyboard.
 
-Code is saved in local storage, so you don't lose your work if you close the browser tab.
+Untitled drafts are stored in this browser, not on the drive. Save important work to the drive.
 
 ## Saving
 
@@ -62,9 +62,19 @@ Two buttons in the file menu rewrite the buffer, because they are two different 
 
 Pasting is a keyboard action - Ctrl+V, or Paste in the editor's own menu. A paste that follows a right or middle click on the code is ignored, so text cannot appear in the program from a mouse gesture. The keyboard is never suppressed: the key press clears that guard before the paste it produces, so Ctrl+V works as usual.
 
+## Retained sessions
+
+By default, each execution uses a clean session. On a supported Unix server, select a configured SAS or JS runtime and turn on **Retain session** to keep state between submissions. The first Run opens a session for this browser tab. Output streams into the log asynchronously; there is no per-run completion signal, and Run remains available.
+
+A session ends if its process exits, the server shuts down, you click **End**, use **Terminate session** in the header, turn Retain off, or switch runtimes. Closing or reloading the tab, logging out, or losing the connection also ends it; there is no reconnect or resume. Navigating between pages in the same tab does not end it. When Studio receives an ended event, it writes the reason to the log. If Retain is still on, the next Run starts a new session. With Retain off, Run uses the ordinary clean-session execution.
+
+A session also ends after **30 minutes of inactivity**: no code submitted and no process output. A long-running step that keeps writing output remains active, but one that produces no output for 30 minutes times out even if it is still executing.
+
+Server-mode live sessions recheck login, user and execute permission approximately every five seconds after a completed check, as well as for each submission. Revocation or an authorization-store error closes the connection and stops its process; a check stalled for 15 seconds also closes it. This is not atomic revocation: output or an already-authorized submission can run until a check observes the change, and checks across the session and permission stores can race with changes. When another component also registers an upgrade listener, it must reject its own unmatched paths; Node provides no way for this handler to know whether another listener claimed a socket.
+
 ## SAS specific
 
-The big difference between SASjs Studio and other SAS executors is that every execution is with a CLEAN session.
+In a retained SAS session, WORK tables, macro variables, librefs and options remain available to subsequent submissions. The server does not automatically update `_program` for each retained submission; set it explicitly in your SAS code if needed. The log appends as output arrives, with listing and `_webout` shown separately. An ERROR or ABORT in the log alone does not end the session.
 
 Every session also has the [SASjs core](https://core.sasjs.io) macros on its `SASAUTOS` path, so they can be called without a `%include`. They are editable in the Drive at `/sasautos`, subject to ordinary Drive permissions. On every server startup, bundled macro files (including `webout.sas`) are overwritten with the shipped versions; other files in the folder are left unchanged. A macro that a later release stops shipping is not removed: it stays in the folder, and on the `SASAUTOS` path, until it is deleted. Changes to macros can affect programs run by other users, so restrict write access appropriately.
 
@@ -72,7 +82,11 @@ Other than that, everything works as you would expect. The log is sent to the lo
 
 ## JS specific
 
-When running JS code, any `console.log()` statements are sent to the log window, and any content saved in the `_webout` variable is sent to the `webout` page.
+For ordinary one-shot JS execution, `console.log()` goes to the log window and content assigned to `_webout` goes to the webout page.
+
+Retained JS is a Node interactive REPL, not one-shot file execution. Declarations and other state persist between submissions; Node handles multiline input and may wait for it to be completed. Prompts, expression results, errors and stdout/stderr appear in the log, including asynchronous output. There are no product-injected completion markers. Unlike one-shot JS, the REPL has no `_webout` output or SASjs automatic bindings such as `webout()` and request variables.
+
+Retained JS can execute arbitrary host code with the server process's privileges; it is not a sandbox. Enable it only for trusted users.
 
 ## Launch Mode
 

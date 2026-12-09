@@ -5,12 +5,30 @@ import {
   runCodeValidation,
   triggerCodeValidation
 } from '../../utils'
-import { CodeController } from '../../controllers/'
+import { CodeController, createRetainedSessionTicket } from '../../controllers/'
 import { sendRefusal } from '../refusal'
 
 const runRouter = express.Router()
 
 const controller = new CodeController()
+
+runRouter.get('/retained-session', async (_req, res) => {
+  res.json(await controller.getRetainedSessionCapability())
+})
+
+/**
+ * Mints a one-use ticket for the retained-session websocket.
+ *
+ * The `/code` mount's `authenticateAccessToken` guard has already resolved the
+ * caller; issuing the ticket then checks capability and the code/execute grant.
+ * The documented operation on CodeController states the same route, so the
+ * mounted-routes check finds it in the generated swagger document.
+ */
+runRouter.post('/retained-session', async (req, res) => {
+  const result = await createRetainedSessionTicket(req)
+  if (!result.ok) return res.status(result.status).send(result.message)
+  res.json({ ticket: result.ticket })
+})
 
 /**
  * Answers numeric `code` responses directly and delegates other errors to the
