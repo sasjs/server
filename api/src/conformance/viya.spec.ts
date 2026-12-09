@@ -106,8 +106,13 @@ const runCli = (args: string[], options: { cwd: string; home: string }) =>
     child.on('close', (code) => resolve({ code, output }))
   })
 
-/** The single context advertised by the Viya mock, not the adapter default. */
+/** The original context advertised by the Viya mock, not the adapter default. */
 const mockContext = 'SASjs Mock context'
+const cliContext = 'sasjs cli compute context'
+// The original context keeps the id @sasjs/api 0.53.1 gave it; the second
+// context arrived in 0.54.0 and must not displace it.
+const originalContextId = '4d31eb83-6f67-4501-aa9f-5a7b797b2399'
+const cliContextId = '26346334-d5c9-4bae-a3f2-c2fc5266b956'
 
 /** The public client the CLI signs in with, and the account a caller uses. */
 const clientId = 'sas.cli'
@@ -146,6 +151,7 @@ describe('a Viya client against the emulated estate', () => {
   let root: string
   let client: SASViyaApiClient
   let tokens: TokenPair
+  const sessionRequests: { path: string; status: number }[] = []
 
   const userController = new UserController()
   const permissionController = new PermissionController()
@@ -250,6 +256,18 @@ describe('a Viya client against the emulated estate', () => {
     }
 
     server = express()
+
+    server.use((req, res, next) => {
+      if (
+        req.method === 'POST' &&
+        /^\/compute\/contexts\/[^/]+\/sessions$/.test(req.path)
+      ) {
+        const entry = { path: req.path, status: 0 }
+        sessionRequests.push(entry)
+        res.once('finish', () => (entry.status = res.statusCode))
+      }
+      next()
+    })
 
     // the parsers the server installs, from the server's own module: a harness
     // without them answers "a folder name is required" to a request that carries
@@ -374,16 +392,26 @@ describe('a Viya client against the emulated estate', () => {
     expect(me.id).toBeTruthy()
   })
 
-  it('lists and selects the named mock compute context', async () => {
+  it('lists and selects both named mock compute contexts', async () => {
     const contexts = await client.getComputeContexts(tokens.access_token)
 
-    expect(contexts.map((context) => context.name)).toEqual([mockContext])
-    const selected = await client.getComputeContextByName(
+    expect(contexts.map((context) => context.name)).toEqual([
       mockContext,
-      tokens.access_token
-    )
-    expect(selected.id).toBe(contexts[0].id)
-    expect(selected.name).toBe(mockContext)
+      cliContext
+    ])
+    expect(contexts.map((context) => context.id)).toEqual([
+      originalContextId,
+      cliContextId
+    ])
+    expect(contexts[0].id).not.toBe(contexts[1].id)
+    for (const context of contexts) {
+      const selected = await client.getComputeContextByName(
+        context.name,
+        tokens.access_token
+      )
+      expect(selected.id).toBe(context.id)
+      expect(selected.name).toBe(context.name)
+    }
     await expect(
       client.getComputeContextByName(
         'SAS Job Execution compute context',
@@ -456,6 +484,33 @@ describe('a Viya client against the emulated estate', () => {
     expect(first.id).toBeTruthy()
     expect(second.id).toBeTruthy()
     expect(second.id).not.toBe(first.id)
+  })
+
+  it('opens an authenticated session in the CLI context', async () => {
+    const selected = await client.getComputeContextByName(
+      cliContext,
+      tokens.access_token
+    )
+    expect(selected.id).toBe(cliContextId)
+    sessionRequests.length = 0
+    const session = await client.createSession(cliContext, tokens.access_token)
+    try {
+      expect(session.id).toBeTruthy()
+      expect(sessionRequests).toEqual([
+        { path: `/compute/contexts/${cliContextId}/sessions`, status: 201 }
+      ])
+      const state = await read(`/compute/sessions/${session.id}/state`)
+      expect(state.status).toBe(200)
+      expect(await state.json()).toBe('idle')
+      const refused = await read(`/compute/sessions/${session.id}/state`, '')
+      expect(refused.status).toBe(401)
+    } finally {
+      const deleted = await fetch(`${origin}/compute/sessions/${session.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${tokens.access_token}` }
+      })
+      expect(deleted.status).toBe(204)
+    }
   })
 
   it('creates a folder at the root, and a child inside it', async () => {
