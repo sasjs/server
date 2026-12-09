@@ -228,8 +228,12 @@ const execute = async (
         session: req.sasjsSession
       })
 
+    // Keep the legacy STP failure response, but do not report a crashed
+    // registered task as successful when debug output was not requested.
+    if (failureReason && (viyaDebug || (req as any)[viyaWebTask]))
+      throw new Error('Local JS program failed.')
+
     if (viyaDebug) {
-      if (failureReason) throw new Error('Local JS program failed.')
       const id = saveDebugWebout(result.toString())
       if (!id) throw new Error('Debug output exceeds the local mock limit.')
       req.res?.type('html')

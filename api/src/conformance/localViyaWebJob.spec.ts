@@ -169,6 +169,42 @@ describe('local Viya web jobs', () => {
     }
   })
 
+  it.each(['', '&_debug=128'])(
+    'returns HTTP 400 when a registered task twin crashes (debug query: %s)',
+    async (debug) => {
+      const previousJobs = process.env.LOCAL_VIYA_JS_JOBS
+      try {
+        await writeFile(
+          join(root, 'drive/files/Public/bridge/crash.js'),
+          `throw new Error('task fixture crash')`
+        )
+        process.env.LOCAL_VIYA_JS_JOBS = JSON.stringify({
+          '/Public/bridge/task': '/Public/bridge/crash.js'
+        })
+        const response = await request(listener)
+          .post(
+            `/SASJobExecution/?_program=/Public/bridge/task&_executionTasks=true${debug}`
+          )
+          .expect(400)
+        expect(response.text).not.toContain('task fixture crash')
+      } finally {
+        if (previousJobs === undefined) delete process.env.LOCAL_VIYA_JS_JOBS
+        else process.env.LOCAL_VIYA_JS_JOBS = previousJobs
+      }
+    }
+  )
+
+  it('preserves regular STP crash responses', async () => {
+    await writeFile(
+      join(root, 'drive/files/Public/bridge/regular-crash.js'),
+      `throw new Error('regular STP fixture crash')`
+    )
+    const response = await request(listener)
+      .post('/SASjsApi/stp/execute?_program=/Public/bridge/regular-crash')
+      .expect(200)
+    expect(response.text).toContain('regular STP fixture crash')
+  })
+
   it('returns parseable debug output for an enabled task twin', async () => {
     const previousJobs = process.env.LOCAL_VIYA_JS_JOBS
     try {
