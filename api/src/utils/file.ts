@@ -31,9 +31,6 @@ export const getAppStreamConfigPath = () =>
 
 export const getMacrosFolder = () => path.join(getFilesFolder(), 'sasautos')
 
-export const getLegacyMacrosFolder = () =>
-  path.join(getSasjsDriveFolder(), 'sas', 'sasautos')
-
 export const getPackagesFolder = () =>
   path.join(getSasjsDriveFolder(), 'sas', 'sas_packages')
 

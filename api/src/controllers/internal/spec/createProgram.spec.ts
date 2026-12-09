@@ -1,5 +1,4 @@
 import { execFileSync } from 'child_process'
-import fs from 'fs'
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import path from 'path'
@@ -181,40 +180,6 @@ describe('generated stored-program source', () => {
   })
 
   describe('SAS', () => {
-    it('searches the physical macros before the legacy custom macros', async () => {
-      const legacy = path.join(process.driveLoc, 'sas', 'sasautos')
-      fs.mkdirSync(legacy, { recursive: true })
-      const program = await createSASProgram(
-        '%custom;',
-        preProgramVariables,
-        {},
-        session,
-        'webout',
-        'headers',
-        'token'
-      )
-      const physical = path.join(process.driveLoc, 'files', 'sasautos')
-      expect(program).toContain(
-        `options insert=(SASAUTOS=("${physical}" "${legacy}"));`
-      )
-    })
-    it('does not add a missing legacy directory to SASAUTOS', async () => {
-      const legacy = path.join(process.driveLoc, 'sas', 'sasautos')
-      fs.rmSync(legacy, { recursive: true, force: true })
-      const program = await createSASProgram(
-        '%custom;',
-        preProgramVariables,
-        {},
-        session,
-        'webout',
-        'headers',
-        'token'
-      )
-      expect(program).not.toContain(`"${legacy}"`)
-      expect(program).toContain(
-        `"${path.join(process.driveLoc, 'files', 'sasautos')}"`
-      )
-    })
     it('uses the desktop identity and the existing missing-user fallback', async () => {
       const desktop = await desktopCaller()
       const request = (user?: unknown) =>

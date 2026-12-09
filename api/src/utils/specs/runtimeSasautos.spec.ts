@@ -43,12 +43,9 @@ describe('runtime SASAUTOS seeding', () => {
     fs.rmSync(root, { recursive: true, force: true })
   })
 
-  it('refreshes bundled bytes on restart and preserves custom and legacy files', async () => {
-    const legacy = path.join(drive, 'sas', 'sasautos')
+  it('refreshes bundled bytes on restart and preserves custom files and packages', async () => {
     const packages = path.join(drive, 'sas', 'sas_packages')
-    fs.mkdirSync(legacy, { recursive: true })
-    fs.mkdirSync(packages)
-    fs.writeFileSync(path.join(legacy, 'custom.sas'), 'legacy')
+    fs.mkdirSync(packages, { recursive: true })
     fs.writeFileSync(path.join(packages, 'package.sas'), 'package')
     await copySASjsCore()
     expect(getMacrosFolder()).toBe(path.join(drive, 'files', 'sasautos'))
@@ -72,9 +69,6 @@ describe('runtime SASAUTOS seeding', () => {
     expect(
       fs.readFileSync(path.join(getMacrosFolder(), 'webout.sas'), 'utf8')
     ).toContain('%macro webout')
-    expect(fs.readFileSync(path.join(legacy, 'custom.sas'), 'utf8')).toBe(
-      'legacy'
-    )
     expect(fs.readFileSync(path.join(packages, 'package.sas'), 'utf8')).toBe(
       'package'
     )

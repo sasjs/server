@@ -1,13 +1,20 @@
 import fs from 'fs'
 import path from 'path'
 import { asyncForEach } from '@sasjs/utils'
-import { fileContent } from './createWeboutSasFile'
 import {
   getFilesFolder,
   getMacrosFolder,
   sasJSCoreMacros,
   sasJSCoreMacrosInfo
 } from './file'
+
+const weboutMacro = `%macro webout(action,ds,dslabel=,fmt=,missing=NULL,showmeta=NO,maxobs=MAX);
+  %ms_webout(&action,ds=&ds,dslabel=&dslabel,fmt=&fmt
+    ,missing=&missing
+    ,showmeta=&showmeta
+    ,maxobs=&maxobs
+  )  
+%mend;`
 
 /** Copy bundled macros without changing their bytes. */
 export const copyMacrosByteForByte = async (
@@ -59,7 +66,7 @@ export const copySASjsCore = async () => {
   )
   try {
     await copyMacrosByteForByte(sasJSCoreMacros, staging, names)
-    await fs.promises.writeFile(path.join(staging, 'webout.sas'), fileContent)
+    await fs.promises.writeFile(path.join(staging, 'webout.sas'), weboutMacro)
     for (const name of Array.from(new Set([...names, 'webout.sas'])))
       await fs.promises.rename(
         path.join(staging, name),
