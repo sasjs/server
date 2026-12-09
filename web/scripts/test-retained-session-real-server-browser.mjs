@@ -192,9 +192,28 @@ test(
       const enter = async (code) => {
         await tab('Code').click()
         const editor = page.locator('.monaco-editor textarea.inputarea').first()
-        await editor.click({ force: true })
+        await editor.focus()
+        await page.waitForFunction(
+          () =>
+            document.activeElement ===
+            document.querySelector('.monaco-editor textarea.inputarea'),
+          null,
+          { timeout: 5000 }
+        )
         await page.keyboard.press('Control+A')
-        await page.keyboard.insertText(code)
+        if (code) {
+          await page.keyboard.insertText(code)
+          await page.waitForFunction(
+            (expected) => {
+              const lines = document.querySelector('.monaco-editor .view-lines')
+              return Boolean(
+                lines && lines.textContent?.replace(/\u00a0/g, ' ') === expected
+              )
+            },
+            code,
+            { timeout: 5000 }
+          )
+        }
       }
       const run = async (code) => {
         await enter(code)
