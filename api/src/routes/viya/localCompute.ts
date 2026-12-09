@@ -173,6 +173,19 @@ export const executeLocalCompute = async (
   } finally {
     await file.close()
   }
+  // Only an explicit first-line directive in the authorized JS twin can
+  // provide a synthetic Compute outcome; never infer it from log or input.
+  const directive =
+    /^\/\/ SASJS_MOCK_OUTCOME: (completed|warning|error|failed)(?: ([0-9]+))?\r?$/.exec(
+      twin.split('\n', 1)[0]
+    )
+  const condition =
+    directive?.[2] === undefined ? undefined : Number(directive[2])
+  if (
+    condition !== undefined &&
+    (!Number.isSafeInteger(condition) || condition > 2147483647)
+  )
+    throw new Error('Invalid local JS mock condition code.')
   const parts = takeUploads(vars)
   const pre = getPreProgramVariables(req)
   const session = await claimSession(pre.username)
@@ -212,19 +225,6 @@ export const executeLocalCompute = async (
     })
     const log = `JS mock (not SAS)\n${output.log}`
     if (output.failureReason) return { log, state: 'failed' as const }
-    // Only an explicit first-line directive in the authorized JS twin can
-    // provide a synthetic Compute outcome; never infer it from log or input.
-    const directive =
-      /^\/\/ SASJS_MOCK_OUTCOME: (completed|warning|error|failed)(?: ([0-9]+))?\r?$/.exec(
-        twin.split('\n', 1)[0]
-      )
-    const condition =
-      directive?.[2] === undefined ? undefined : Number(directive[2])
-    if (
-      condition !== undefined &&
-      (!Number.isSafeInteger(condition) || condition > 2147483647)
-    )
-      throw new Error('Invalid local JS mock condition code.')
     return {
       webout: output.result.toString(),
       log,

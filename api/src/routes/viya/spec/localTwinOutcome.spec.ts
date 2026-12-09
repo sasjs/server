@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, writeFile } from 'fs/promises'
+import { access, mkdtemp, mkdir, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import path from 'path'
 import type { Request } from 'express'
@@ -75,11 +75,13 @@ it('uses the registered twin header for a synthetic outcome without trusting req
       expect(outcome.state).toBe(state)
       expect(outcome.jobConditionCode).toBe(code)
     }
+    const sentinel = path.join(root, 'should-not-run')
     await writeFile(
       file,
-      '// SASJS_MOCK_OUTCOME: error 2147483648\n_webout = "{}"'
+      `// SASJS_MOCK_OUTCOME: error 2147483648\nfs.writeFileSync(${JSON.stringify(sentinel)}, "ran"); _webout = "{}"`
     )
     await expect(run()).rejects.toThrow('Invalid local JS mock condition code.')
+    await expect(access(sentinel)).rejects.toThrow()
     await writeFile(
       file,
       'console.log("before");\r// SASJS_MOCK_OUTCOME: warning 4\n_webout = "{}"'

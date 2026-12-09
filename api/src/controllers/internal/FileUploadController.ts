@@ -101,7 +101,10 @@ export class FileUploadController {
         ([name]) => name.toLowerCase() === '_program'
       )
       const selector = programs.length === 1 ? programs[0][1] : ''
-      const target = registry()[selector]
+      const jobs = registry()
+      const target = Object.prototype.hasOwnProperty.call(jobs, selector)
+        ? jobs[selector]
+        : undefined
       if (!target) return res.status(400).send('Unregistered local JS job.')
       try {
         resolveDrivePath(target)

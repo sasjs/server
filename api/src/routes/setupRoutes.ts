@@ -188,6 +188,8 @@ export const setupRoutes = (app: Express) => {
         return apiRouter(req, res, (error?: unknown) => {
           delete (req as any)[tierProgramRequest]
           delete (req as any)[viyaWebJobRequest]
+          delete (req as any)[viyaWebDefinition]
+          delete (req as any)[viyaWebTask]
           req.url = url
           req.baseUrl = baseUrl
 

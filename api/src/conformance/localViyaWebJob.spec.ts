@@ -153,6 +153,9 @@ describe('local Viya web jobs', () => {
         )
         .expect(400)
       await request(listener)
+        .post('/SASJobExecution/?_program=constructor&_executionTasks=true')
+        .expect(400)
+      await request(listener)
         .post(
           '/SASJobExecution/?_program=/Public/bridge/task&_executionTasks=true&_executionTasks=true'
         )
@@ -227,6 +230,18 @@ describe('local Viya web jobs', () => {
         '</script><script>evil()</script>'
       )
       expect(response.text).not.toContain('<script>evil()</script>')
+      const bodyDebug = await request(listener)
+        .post(
+          '/SASJobExecution/?_program=/Public/bridge/task&_executionTasks=true'
+        )
+        .field('_debug', '128')
+        .field('sasjs1data', 'from-body')
+        .expect(200)
+      expect(bodyDebug.headers['content-type']).toMatch(/text\/html/)
+      await request(listener)
+        .post('/SASJobExecution/?_program=/Public/bridge/capture')
+        .field('_debug', '128')
+        .expect(400)
     } finally {
       if (previousJobs === undefined) delete process.env.LOCAL_VIYA_JS_JOBS
       else process.env.LOCAL_VIYA_JS_JOBS = previousJobs
