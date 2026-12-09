@@ -778,6 +778,81 @@ describe('local Viya web jobs', () => {
     },
     30000
   )
+  it('runs a comment-selected dynamic twin over Compute HTTP and adapter', async () => {
+    const selector = '/Public/bridge/script-twin'
+    const previous = process.env.LOCAL_VIYA_JS_JOBS
+    process.env.LOCAL_VIYA_JS_JOBS = JSON.stringify({
+      [selector]: '/Public/bridge/script-twin.js'
+    })
+    await writeFile(
+      join(root, 'drive/files/Public/bridge/script-twin.js'),
+      '// SASJS_MOCK_OUTCOME: warning 4\nconst observed = typeof value === "undefined" ? "adapter" : value; console.log("input=" + observed); _webout = JSON.stringify({value: observed})'
+    )
+    const code = ['/* SASJS_MOCK: /Public/bridge/script-twin */', '%abort;']
+    try {
+      const contexts = await request(listener)
+        .get('/compute/contexts')
+        .expect(200)
+      const session = await request(listener)
+        .post(`/compute/contexts/${contexts.body.items[0].id}/sessions`)
+        .send({})
+        .expect(201)
+      const base = `/compute/sessions/${session.body.id}`
+      for (const value of ['alpha', 'beta']) {
+        const submitted = await request(listener)
+          .post(`${base}/jobs`)
+          .send({ code, variables: { value } })
+          .expect(201)
+        let job: any
+        for (let i = 0; i < 100; i++) {
+          job = (
+            await request(listener)
+              .get(`${base}/jobs/${submitted.body.id}`)
+              .expect(200)
+          ).body
+          if (['warning', 'completed', 'error', 'failed'].includes(job.state))
+            break
+          await new Promise((resolve) => setTimeout(resolve, 50))
+        }
+        expect(job).toMatchObject({ state: 'warning', jobConditionCode: 4 })
+        const webout = await request(listener)
+          .get(`${base}/filerefs/_webout/content`)
+          .expect(200)
+        expect(JSON.parse(webout.text)).toEqual({ value })
+        const log = await request(listener)
+          .get(`${base}/jobs/${submitted.body.id}/log`)
+          .expect(200)
+        expect(JSON.stringify(log.body)).toContain(`input=${value}`)
+      }
+      const address = listener.address() as import('net').AddressInfo
+      const client = new SASjs({
+        serverUrl: `http://127.0.0.1:${address.port}`,
+        serverType: ServerType.SasViya,
+        contextName: mockContext
+      })
+      const result = await client.executeScript({
+        linesOfCode: code,
+        fileName: 'dynamic',
+        contextName: mockContext
+      })
+      expect(result.job).toMatchObject({
+        state: 'warning',
+        jobConditionCode: 4
+      })
+      const adapterBase = `/compute/sessions/${result.job.sessionId}`
+      const adapterWebout = await request(listener)
+        .get(`${adapterBase}/filerefs/_webout/content`)
+        .expect(200)
+      expect(JSON.parse(adapterWebout.text)).toEqual({ value: 'adapter' })
+      const adapterLog = await request(listener)
+        .get(`${adapterBase}/jobs/${result.job.id}/log`)
+        .expect(200)
+      expect(JSON.stringify(adapterLog.body)).toContain('input=adapter')
+    } finally {
+      if (previous === undefined) delete process.env.LOCAL_VIYA_JS_JOBS
+      else process.env.LOCAL_VIYA_JS_JOBS = previous
+    }
+  }, 30000)
   it('propagates a registered twin outcome through the pinned Compute API', async () => {
     const selector = '/Public/bridge/outcome'
     const previous = process.env.LOCAL_VIYA_JS_JOBS

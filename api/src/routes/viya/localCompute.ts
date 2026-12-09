@@ -25,8 +25,7 @@ type LocalComputeRun = {
   jobConditionCode?: number
 }
 
-/** Local Compute accepts only the exact definition token of a registered twin.
- * Never interpret the code submitted by the caller. */
+/** Local Compute runs registered JS twins or returns synthetic responses; it never executes submitted SAS. */
 export const executeLocalCompute = async (
   req: Request,
   program: string | string[],
@@ -34,7 +33,6 @@ export const executeLocalCompute = async (
 ): Promise<LocalComputeRun> => {
   const vars = variables ?? {}
   const selector = vars._program
-  const target = typeof selector === 'string' ? registry()[selector] : undefined
   const code =
     Array.isArray(program) && program.every((line) => typeof line === 'string')
       ? program.join('\n')
@@ -130,13 +128,10 @@ export const executeLocalCompute = async (
     }
     throw new Error('Unregistered local script mock.')
   }
-  // A first-line SAS comment may declare a synthetic response in the existing
-  // trusted desktop JS mock mode. It is data, never SAS or JavaScript code.
-  // The exact-code registry above always takes precedence, including refusals.
-  // Require non-blank text after the header; this still proves no SAS execution.
-  const header =
-    /^ *\/\* SASJS_MOCK: ((?:(?!\*\/).)*) \*\/\r?\n(?=[\s\S]*\S)/.exec(code)
-  if (
+  // A first-line SAS comment selects an existing trusted registry entry. The
+  // submitted SAS is never executed; _program remains ordinary request data.
+  const header = /^ *\/\* SASJS_MOCK: ([^\r\n]*?) \*\/(?:\r?\n|$)/.exec(code)
+  const useHeader =
     header &&
     process.env.MODE === 'desktop' &&
     process.runTimes.length === 1 &&
@@ -144,31 +139,15 @@ export const executeLocalCompute = async (
     ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(
       req.socket?.remoteAddress ?? ''
     )
-  ) {
-    let response: unknown
-    try {
-      response = JSON.parse(header[1])
-    } catch {
-      throw new Error('Invalid local comment mock.')
-    }
-    if (!response || typeof response !== 'object' || Array.isArray(response))
-      throw new Error('Invalid local comment mock.')
-    const value = response as Record<string, unknown>
-    if (
-      !['completed', 'failed', 'warning', 'error'].includes(
-        value.state as string
-      ) ||
-      typeof value.log !== 'string' ||
-      value.log.length > 1024 * 1024
-    )
-      throw new Error('Invalid local comment mock.')
-    return {
-      state: value.state as LocalComputeRun['state'],
-      log: `Mock Compute (not SAS)\n${value.log}`
-    }
-  }
-  let matches = code === localComputeCode(selector as string)
-  if (target && !matches && typeof selector === 'string') {
+  const selected = useHeader ? header[1] : selector
+  const jobs = registry()
+  const target =
+    typeof selected === 'string' &&
+    Object.prototype.hasOwnProperty.call(jobs, selected)
+      ? jobs[selected]
+      : undefined
+  let matches = !!useHeader || code === localComputeCode(selector as string)
+  if (!useHeader && target && !matches && typeof selector === 'string') {
     // The adapter submits persisted code normalized from CRLF into lines.
     const definition = await persistedDefinition(req, selector)
     matches =

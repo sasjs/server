@@ -41,7 +41,7 @@ LOCAL_VIYA_JS_JOBS='{"/Public/app/demo/services/common/appinit":"/Public/app/dem
 
 **Compute mock platform requirement:** registered JS twins in Compute mode require Linux with accessible `/proc/self/fd`. They fail closed when procfs is missing or inaccessible; Windows and macOS Compute mocks are not supported. This requirement is for the local Compute mock, not a claim about SAS Compute.
 
-Only registered JS files are executed; this is not SAS or a Viya deployment. The local-only JES subset supports adapter discovery, uploads, submission, state, result and log. In Compute mode the server publishes a mock definition token and requires an exact match to the registered selector and code; it never executes submitted code, and rejects arbitrary Compute programs while this option is enabled. Setting this mapping therefore replaces the usual SAS Compute execution path in this desktop mock; the existing SAS Compute path is unchanged when it is disabled.
+Only registered JS files are executed; this is not SAS or a Viya deployment. The local-only JES subset supports adapter discovery, uploads, submission, state, result and log. In Compute mode the server publishes a mock definition token and requires an exact match to the registered selector and code unless submitted code contains the registered JS trigger described below. Submitted SAS is never executed. Setting this mapping therefore replaces the usual SAS Compute execution path in this desktop mock; the existing SAS Compute path is unchanged when it is disabled.
 
 For web requests with `_executionTasks=true`, the desktop mock requires the requested `_program` to match a registry entry and runs its registered JS twin. Inline and uploaded inputs are forwarded as for other web jobs; `_debug=128` returns the existing escaped log page and separate iframe webout rather than Viya's inline Blob, which the current adapter can parse. This is an adapter fixture, not task scheduling or a byte-for-byte Viya response. Unregistered requests remain refused and SAS code is not executed.
 
@@ -51,7 +51,13 @@ JES accepts string-valued, SAS-name arguments and forwards them to the JS twin; 
 
 In Compute mode, a registered JS twin can opt into a synthetic outcome by putting `// SASJS_MOCK_OUTCOME: warning 4` as its first line. Supported states are `completed`, `warning`, `error` and `failed`; the nonnegative 32-bit condition code is optional. Without this exact directive the existing default outcome is unchanged. A JS runtime failure takes precedence. This is fixture metadata from the trusted twin, not SAS status or a conclusion drawn from its log; request parameters do not set it.
 
-In trusted loopback desktop JS-only Compute mock mode, submitted code may instead begin with a SAS comment such as `/* SASJS_MOCK: {"state":"completed","log":"synthetic log"} */` followed by a nonblank program. The comment supplies a synthetic state and log; the program is **not executed** and the caller can choose a result unrelated to its body. Supported states are `completed`, `warning`, `error` and `failed`, and logs are limited to 1 Mi characters. This is for local fixtures only, not evidence of SAS execution. If `LOCAL_VIYA_SCRIPT_MOCKS` is set, its exact-code registry retains priority, including refusals; there is no fallback to comment mocks.
+In the trusted loopback desktop JS-only Compute mock, submitted code can start with a SAS comment that selects a registered JS twin:
+
+```sas
+/* SASJS_MOCK: /fixture/job */
+```
+
+For example, add `"/fixture/job":"/fixture/twin.js"` to the existing `LOCAL_VIYA_JS_JOBS` mapping and place the JS file at that path on SASjs Drive. The server runs the JS twin using the request's variables and uploads, so its output can depend on the input. The submitted SAS is not executed. The twin can use the `SASJS_MOCK_OUTCOME` directive described above to choose a synthetic state and condition code; a JS runtime failure takes precedence. Unknown selectors are refused. This is a local test fixture, not evidence of SAS execution. If `LOCAL_VIYA_SCRIPT_MOCKS` is set, its exact-code registry takes precedence, including refusals.
 
 Compute job clients requesting `SYSJOBID` receive `mock-<session UUID>` in this desktop mock. It is a synthetic identifier, not a SAS process ID; the CLI may nevertheless label it as a PID. Other session variables remain unsupported.
 

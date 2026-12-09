@@ -1,75 +1,166 @@
+import { createHash } from 'crypto'
+import { mkdtemp, mkdir, rm, writeFile } from 'fs/promises'
+import { tmpdir } from 'os'
+import path from 'path'
 import type { Request } from 'express'
+import { RunTimeType, SECRETS } from '../../../utils'
 import { viyaServices } from '../services'
-import { RunTimeType } from '../../../utils'
+import { localComputeCode } from '../localJes'
+import { ExecutionController } from '../../../controllers/internal'
 
-const req = {
-  protocol: 'http',
-  get: () => 'localhost',
-  socket: { remoteAddress: '127.0.0.1' }
-} as unknown as Request
-
-test('first-line SAS comment returns a labelled synthetic outcome only in desktop JS mode', async () => {
-  const previous = { ...process.env }
-  const runtimes = process.runTimes
+test('first-line SAS comment selects a registered JS twin with dynamic input', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'comment-twin-'))
+  const saved = {
+    root: process.sasjsRoot,
+    drive: process.driveLoc,
+    logs: process.logsLoc,
+    secrets: process.secrets,
+    runtimes: process.runTimes,
+    node: process.nodeLoc,
+    logger: process.logger,
+    env: { ...process.env }
+  }
+  process.sasjsRoot = root
+  process.driveLoc = path.join(root, 'drive')
+  process.logsLoc = path.join(root, 'logs')
+  process.secrets = SECRETS
+  process.runTimes = [RunTimeType.JS]
+  process.nodeLoc = process.execPath
+  process.logger = { info: () => {}, warn: () => {}, error: () => {} } as any
+  process.env.MODE = 'desktop'
+  process.env.LOCAL_VIYA_JS_JOBS = JSON.stringify({
+    '/fixture/job': '/fixture/twin.js'
+  })
+  delete process.env.LOCAL_VIYA_SCRIPT_MOCKS
+  const req = {
+    headers: {},
+    cookies: {},
+    protocol: 'http',
+    get: () => 'localhost',
+    user: { isAdmin: true },
+    socket: { remoteAddress: '127.0.0.1' }
+  } as unknown as Request
   try {
-    process.env.MODE = 'desktop'
-    process.env.LOCAL_VIYA_JS_JOBS = '{}'
-    delete process.env.LOCAL_VIYA_SCRIPT_MOCKS
-    process.runTimes = [RunTimeType.JS]
+    const file = path.join(root, 'drive/files/fixture/twin.js')
+    await mkdir(path.dirname(file), { recursive: true })
+    await writeFile(
+      file,
+      '// SASJS_MOCK_OUTCOME: warning 4\nconsole.log("input=" + value); _webout = JSON.stringify({value, program: _program})'
+    )
     const execute = viyaServices(req).viya!.execute!
-    const run = (program: string | string[]) =>
-      execute({ program, variables: {} } as any)
-    const header =
-      ' /* SASJS_MOCK: {"state":"completed","log":"synthetic log"} */'
-    expect(await run([header, 'data; run;'])).toEqual({
-      state: 'completed',
-      log: 'Mock Compute (not SAS)\nsynthetic log'
+    for (const value of ['alpha', 'beta']) {
+      const result = await execute({
+        program: ['/* SASJS_MOCK: /fixture/job */', '%abort;'],
+        variables: { value, _program: '/other/data' }
+      } as any)
+      expect(result).toMatchObject({
+        state: 'warning',
+        jobConditionCode: 4,
+        webout: JSON.stringify({ value, program: '/other/data' })
+      })
+      expect(result.log).toContain(`input=${value}`)
+      expect(result.log).toContain('JS mock (not SAS)')
+    }
+    const run = (program: string, variables: Record<string, unknown> = {}) =>
+      execute({ program, variables } as any)
+    const standalone = await run(' /* SASJS_MOCK: /fixture/job */', {
+      _program: '/other/data',
+      value: 'standalone'
     })
-    expect(
-      await run(
-        ' /* SASJS_MOCK: {"state":"failed","log":"synthetic fail"} */\r\n%abort;'
-      )
-    ).toEqual({
-      state: 'failed',
-      log: 'Mock Compute (not SAS)\nsynthetic fail'
+    expect(standalone).toMatchObject({
+      state: 'warning',
+      jobConditionCode: 4,
+      webout: JSON.stringify({ value: 'standalone', program: '/other/data' })
     })
-    await expect(run('data; run;')).rejects.toThrow(
-      'invalid registered definition'
-    )
-    await expect(run([header, '   '])).rejects.toThrow()
-    await expect(run(' /* SASJS_MOCK: {oops} */\ndata; run;')).rejects.toThrow(
-      'Invalid local comment mock.'
-    )
-    await expect(
-      run(' /* SASJS_MOCK: {"state":"completed","log":"x */ y"} */\ndata; run;')
-    ).rejects.toThrow()
+    const crlf = await run(' /* SASJS_MOCK: /fixture/job */\r\n%abort;', {
+      _program: '/other/data',
+      value: 'crlf'
+    })
+    expect(crlf).toMatchObject({ state: 'warning', jobConditionCode: 4 })
+    const code = '/* SASJS_MOCK: /fixture/job */\n%abort;'
+    for (const invalid of [
+      '/* SASJS_MOCK: /fixture/missing */\n%abort;',
+      '/* SASJS_MOCK: constructor */\n%abort;',
+      '/* SASJS_MOCK: /fixture/../job */\n%abort;',
+      '/* other */\n' + code,
+      '/* SASJS_MOCK: /fixture/job */ trailing\n%abort;'
+    ])
+      await expect(run(invalid, { _program: '/fixture/job' })).rejects.toThrow()
     const remote = {
       ...req,
       socket: { remoteAddress: '192.0.2.1' }
     } as unknown as Request
     await expect(
       viyaServices(remote).viya!.execute!({
-        program: [header, 'data; run;'],
+        program: code,
         variables: {}
       } as any)
     ).rejects.toThrow()
     process.runTimes = [RunTimeType.JS, RunTimeType.SAS]
-    await expect(run([header, 'data; run;'])).rejects.toThrow()
+    await expect(run(code)).rejects.toThrow()
     process.runTimes = [RunTimeType.JS, RunTimeType.PY]
-    await expect(run([header, 'data; run;'])).rejects.toThrow()
+    await expect(run(code)).rejects.toThrow()
     process.runTimes = [RunTimeType.JS]
+    const named = await run(localComputeCode('/fixture/job'), {
+      _program: '/fixture/job',
+      value: 'named'
+    })
+    expect(named).toMatchObject({
+      state: 'warning',
+      jobConditionCode: 4,
+      webout: JSON.stringify({ value: 'named', program: '/fixture/job' })
+    })
     process.env.LOCAL_VIYA_SCRIPT_MOCKS = '{}'
-    expect(await run([header, 'data; run;'])).toEqual({
+    expect(await run(code)).toEqual({
       state: 'failed',
       log: 'Mock Compute (not SAS)\nUnregistered local script mock.'
     })
+    process.env.LOCAL_VIYA_SCRIPT_MOCKS = JSON.stringify({
+      [createHash('sha256').update(code).digest('hex')]: {
+        state: 'error',
+        log: 'exact',
+        jobConditionCode: 7
+      }
+    })
+    expect(await run(code)).toEqual({
+      state: 'error',
+      log: 'Mock Compute (not SAS)\nexact',
+      jobConditionCode: 7
+    })
     process.env.LOCAL_VIYA_SCRIPT_MOCKS = '{'
-    expect(await run([header, 'data; run;'])).toEqual({
+    expect(await run(code)).toEqual({
       state: 'failed',
       log: 'Mock Compute (not SAS)\nInvalid local script mock registry.'
     })
+    delete process.env.LOCAL_VIYA_SCRIPT_MOCKS
+    await writeFile(
+      file,
+      '// SASJS_MOCK_OUTCOME: warning 4\nthrow new Error("crash")'
+    )
+    const crashed = await run(code)
+    expect(crashed.state).toBe('failed')
+    expect(crashed.jobConditionCode).toBeUndefined()
+    process.env.MODE = 'server'
+    const controller = jest
+      .spyOn(ExecutionController.prototype, 'executeProgram')
+      .mockResolvedValue({ result: Buffer.from('sas'), log: 'sas log' } as any)
+    try {
+      expect(await run(code)).toEqual({ webout: 'sas', log: 'sas log' })
+      expect(controller).toHaveBeenCalledWith(
+        expect.objectContaining({ program: code, runTime: RunTimeType.SAS })
+      )
+    } finally {
+      controller.mockRestore()
+    }
   } finally {
-    process.env = previous
-    process.runTimes = runtimes
+    process.sasjsRoot = saved.root
+    process.driveLoc = saved.drive
+    process.logsLoc = saved.logs
+    process.secrets = saved.secrets
+    process.runTimes = saved.runtimes
+    process.nodeLoc = saved.node
+    process.logger = saved.logger
+    process.env = saved.env
+    await rm(root, { recursive: true, force: true })
   }
-})
+}, 30000)
