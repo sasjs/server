@@ -77,15 +77,24 @@ describe('initial upgrade authorization lifecycle (loopback)', () => {
     })
     clients.push(socket)
     let response = ''
+    let ended = false
     let closed = false
     socket.on('data', (data) => {
       response += data.toString()
+    })
+    socket.on('end', () => {
+      ended = true
     })
     socket.on('error', () => {})
     socket.on('close', () => {
       closed = true
     })
-    return { socket, response: () => response, closed: () => closed }
+    return {
+      socket,
+      response: () => response,
+      ended: () => ended,
+      closed: () => closed
+    }
   }
 
   it('survives a real TCP reset without spawning after validation', async () => {
@@ -223,6 +232,7 @@ describe('initial upgrade authorization lifecycle (loopback)', () => {
     })
     const pending = request()
     expect(await until(() => pending.closed())).toBe(true)
+    expect(pending.ended()).toBe(true)
     expect(pending.response()).toContain('401 Unauthorized')
     expect(RetainedSession).not.toHaveBeenCalled()
     expect(accepted[0].listenerCount('error')).toBe(0)

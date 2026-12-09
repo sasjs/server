@@ -39,7 +39,6 @@ interface AppContextProps {
   isAdmin: boolean
   setIsAdmin?: Dispatch<SetStateAction<boolean>>
   mode: ModeType
-  modeLoaded: boolean
   runTimes: RunTimeType[]
   /**
    * External auth providers configured on the server, and the display name of
@@ -95,7 +94,6 @@ export const AppContext = createContext<AppContextProps>({
   displayName: '',
   isAdmin: false,
   mode: ModeType.Server,
-  modeLoaded: false,
   runTimes: [],
   authProviders: [],
   localLoginEnabled: true,
@@ -188,7 +186,6 @@ const AppContextProvider = (props: { children: ReactNode }) => {
   const [displayName, setDisplayName] = useState('')
   const [isAdmin, setIsAdmin] = useState(false)
   const [mode, setMode] = useState(ModeType.Server)
-  const [modeLoaded, setModeLoaded] = useState(false)
   const [runTimes, setRunTimes] = useState<RunTimeType[]>([])
   const [authProviders, setAuthProviders] = useState<string[]>([])
   const [oidcProviderName, setOidcProviderName] = useState<string>()
@@ -261,7 +258,6 @@ const AppContextProvider = (props: { children: ReactNode }) => {
         .then((data: any) => {
           if (data.mode === ModeType.Server || data.mode === ModeType.Desktop) {
             setMode(data.mode)
-            setModeLoaded(true)
           }
           setRunTimes(Array.isArray(data.runTimes) ? data.runTimes : [])
           setAuthProviders(data.authProviders ?? [])
@@ -371,7 +367,6 @@ const AppContextProvider = (props: { children: ReactNode }) => {
         isAdmin,
         setIsAdmin,
         mode,
-        modeLoaded,
         runTimes,
         authProviders,
         oidcProviderName,

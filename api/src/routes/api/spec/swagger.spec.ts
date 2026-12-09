@@ -110,6 +110,14 @@ describe('Swagger documentation', () => {
     expect(content['text/html'].schema).toEqual({ type: 'string' })
   })
 
+  it('documents retained-session ticket auth, optional body, and 503 response', () => {
+    const operation = (spec as any).paths['/SASjsApi/code/retained-session']
+      .post
+    expect(operation.security).toEqual([{ sessionCookie: [] }])
+    expect(operation.requestBody.required).toBeFalsy()
+    expect(operation.responses['503']).toBeDefined()
+  })
+
   it('describes the API itself', () => {
     expect(spec.info.title).toBeTruthy()
     expect(spec.info.version).toBeTruthy()

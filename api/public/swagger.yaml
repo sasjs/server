@@ -760,7 +760,7 @@ components:
             type: object
             additionalProperties: false
         RetainedSessionTicketResponse:
-            description: "A single-use ticket for opening a retained SAS session over a websocket.\nThe browser presents it on the `GET /SASjsApi/code/session` upgrade."
+            description: "A single-use ticket for opening a retained SAS or JavaScript session over a\nwebsocket. The browser presents it on the `GET /SASjsApi/code/session`\nupgrade."
             properties:
                 ticket:
                     type: string
@@ -1469,6 +1469,10 @@ components:
             type: http
             scheme: bearer
             bearerFormat: JWT
+        sessionCookie:
+            type: apiKey
+            in: cookie
+            name: connect.sid
 info:
     title: 'SASjs Server API'
     version: 0.0.2
@@ -1999,16 +2003,18 @@ paths:
                     description: 'You are not permitted to run code on this server.'
                 '404':
                     description: 'Retained sessions are not available on this server.'
-            description: "Mints a single-use ticket for a retained (live) SAS session.\n\nStudio's Retain toggle calls this before opening a websocket to\n`/SASjsApi/code/session`. The ticket carries the caller's identity across\nthe upgrade, where express-session and CSRF middleware do not run and a\nbrowser cannot set an Authorization header. It is refused with 404 when\nthis server cannot host the requested runtime and with 403 when the caller\nmay not execute code."
+                '503':
+                    description: 'Too many outstanding tickets.'
+            description: "Mints a single-use ticket for a retained (live) SAS or JavaScript session.\n\nStudio's Retain toggle calls this before opening a websocket to\n`/SASjsApi/code/session`. In server mode this requires an authenticated\nbrowser session cookie and CSRF token (bearer-only requests are rejected).\nThe ticket carries the caller's identity across the upgrade, where\nexpress-session and CSRF middleware do not run. It is refused with 404\nwhen this server cannot host the requested runtime, with 403 when the\norigin is not allowed or the caller may not execute code, and with 503\nwhen too many tickets are outstanding."
             summary: 'Mint a ticket for a retained SAS or JavaScript session'
             tags:
                 - Code
             security:
                 -
-                    bearerAuth: []
+                    sessionCookie: []
             parameters: []
             requestBody:
-                required: true
+                required: false
                 content:
                     application/json:
                         schema:

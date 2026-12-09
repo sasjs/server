@@ -1125,6 +1125,8 @@ test('retained JS opens a JS session and switching runtime ends it', async () =>
   )
   assert.deepEqual(ticketRuntimes, ['js'])
   assert.equal(executes.length, 0)
+  assert.equal(await page.getByRole('tab', { name: 'Webout' }).count(), 0)
+  assert.equal(await page.getByRole('tab', { name: 'print' }).count(), 0)
   await tab('Code').click()
   await page.locator('#run-time-select').click()
   await page.getByRole('option', { name: 'sas', exact: true }).click()
@@ -1137,6 +1139,8 @@ test('retained JS opens a JS session and switching runtime ends it', async () =>
   )
   assert.deepEqual(ticketRuntimes, ['js', 'sas'])
   assert.equal(executes.length, 0)
+  assert.equal(await page.getByRole('tab', { name: 'Webout' }).count(), 1)
+  assert.equal(await page.getByRole('tab', { name: 'print' }).count(), 1)
 })
 
 for (const runtime of ['py', 'r']) {

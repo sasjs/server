@@ -24,6 +24,20 @@ const AUTH_TIMEOUT_MS = 15 * 1000
 // Bound frames waiting on the store/database just as the runtime bounds stdin.
 const MAX_AUTH_QUEUE_BYTES = 1024 * 1024
 const MAX_AUTH_QUEUE_FRAMES = 1024
+const REJECT_DESTROY_MS = 1000
+
+const rejectUpgrade = (socket: Duplex, status: string) => {
+  if (socket.destroyed) return
+  if (!socket.listenerCount('error')) {
+    socket.on('error', () => socket.destroy())
+  }
+  const timer = setTimeout(() => {
+    if (!socket.destroyed) socket.destroy()
+  }, REJECT_DESTROY_MS)
+  timer.unref?.()
+  socket.once('close', () => clearTimeout(timer))
+  socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`)
+}
 
 type Listener = Server | HttpsServer
 
@@ -107,29 +121,23 @@ export class RetainedSessionSockets {
       return
     }
     if (this.stopping) {
-      socket.write(
-        'HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n'
-      )
-      socket.destroy()
+      rejectUpgrade(socket, '503 Service Unavailable')
       return
     }
 
     if (!retainedOriginAllowed(req)) {
-      socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
-      socket.destroy()
+      rejectUpgrade(socket, '403 Forbidden')
       return
     }
     const url = new URL(req.url ?? '', 'http://localhost')
     const ticket = consumeRetainedTicket(url.searchParams.get('ticket') ?? '')
     if (!ticket) {
-      socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n')
-      socket.destroy()
+      rejectUpgrade(socket, '401 Unauthorized')
       return
     }
 
     if (!retainedSessionsAvailable(ticket.runtime)) {
-      socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n')
-      socket.destroy()
+      rejectUpgrade(socket, '404 Not Found')
       return
     }
     // Own the raw socket until ws takes over. In particular, an error during
@@ -175,10 +183,10 @@ export class RetainedSessionSockets {
         if (!active || socket.destroyed || !socket.readable || !socket.writable)
           return
         if (!valid || this.stopping) {
-          socket.write(
-            `HTTP/1.1 ${this.stopping ? '503 Service Unavailable' : '401 Unauthorized'}\r\nConnection: close\r\n\r\n`
+          rejectUpgrade(
+            socket,
+            this.stopping ? '503 Service Unavailable' : '401 Unauthorized'
           )
-          disconnect()
           return
         }
         // handleUpgrade installs its own socket error listener synchronously.
@@ -190,8 +198,7 @@ export class RetainedSessionSockets {
       })
       .catch(() => {
         if (active && !socket.destroyed) {
-          socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n')
-          disconnect()
+          rejectUpgrade(socket, '401 Unauthorized')
         }
       })
   }

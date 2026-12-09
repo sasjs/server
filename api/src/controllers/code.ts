@@ -31,8 +31,9 @@ import {
 } from '../retainedSessions/tickets'
 
 /**
- * A single-use ticket for opening a retained SAS session over a websocket.
- * The browser presents it on the `GET /SASjsApi/code/session` upgrade.
+ * A single-use ticket for opening a retained SAS or JavaScript session over a
+ * websocket. The browser presents it on the `GET /SASjsApi/code/session`
+ * upgrade.
  */
 export interface RetainedSessionTicketResponse {
   ticket: string
@@ -136,7 +137,6 @@ interface FormatCodePayload {
   layout?: boolean
 }
 
-@Security('bearerAuth')
 @Route('SASjsApi/code')
 @Tags('Code')
 export class CodeController {
@@ -165,6 +165,7 @@ export class CodeController {
    *
    * @summary Execute code and return its output
    */
+  @Security('bearerAuth')
   @Response(
     400,
     'Invalid request: the payload is invalid, or the program could not be run'
@@ -189,6 +190,7 @@ export class CodeController {
    *
    * @summary Trigger code and return a session ID
    */
+  @Security('bearerAuth')
   @Response(
     400,
     'Invalid request: the payload is invalid, or the program could not be run'
@@ -217,6 +219,7 @@ export class CodeController {
    *
    * @summary Lint SAS code and return the diagnostics
    */
+  @Security('bearerAuth')
   @Response(
     400,
     '"code" is required / "code" must be a string / "code" is not allowed to be empty'
@@ -242,6 +245,7 @@ export class CodeController {
    * `/projects/app/run.sas`. Omitted for an untitled buffer.
    * @summary Get the lint rules that apply to a drive path
    */
+  @Security('bearerAuth')
   @Response(401, 'Unauthorized')
   @Get('/lint-config')
   public async getLintConfig(
@@ -265,6 +269,7 @@ export class CodeController {
    *
    * @summary Format SAS code and return the formatted text
    */
+  @Security('bearerAuth')
   @Response(
     400,
     '"code" is required / "code" must be a string / "code" is not allowed to be empty'
@@ -299,6 +304,7 @@ export class CodeController {
    * The caller's execute permission is checked separately when issuing a ticket.
    * @summary Check retained session capability
    */
+  @Security('bearerAuth')
   @Response(401, 'Unauthorized')
   @Get('/retained-session')
   public async getRetainedSessionCapability(): Promise<RetainedSessionCapabilityResponse> {
@@ -308,25 +314,29 @@ export class CodeController {
   }
 
   /**
-   * Mints a single-use ticket for a retained (live) SAS session.
+   * Mints a single-use ticket for a retained (live) SAS or JavaScript session.
    *
    * Studio's Retain toggle calls this before opening a websocket to
-   * `/SASjsApi/code/session`. The ticket carries the caller's identity across
-   * the upgrade, where express-session and CSRF middleware do not run and a
-   * browser cannot set an Authorization header. It is refused with 404 when
-   * this server cannot host the requested runtime and with 403 when the caller
-   * may not execute code.
+   * `/SASjsApi/code/session`. In server mode this requires an authenticated
+   * browser session cookie and CSRF token (bearer-only requests are rejected).
+   * The ticket carries the caller's identity across the upgrade, where
+   * express-session and CSRF middleware do not run. It is refused with 404
+   * when this server cannot host the requested runtime, with 403 when the
+   * origin is not allowed or the caller may not execute code, and with 503
+   * when too many tickets are outstanding.
    *
    * @summary Mint a ticket for a retained SAS or JavaScript session
    */
+  @Security('sessionCookie')
   @Response(400, 'Unsupported runtime.')
   @Response(401, 'Unauthorized')
   @Response(403, 'You are not permitted to run code on this server.')
   @Response(404, 'Retained sessions are not available on this server.')
+  @Response(503, 'Too many outstanding tickets.')
   @Post('/retained-session')
   public async createRetainedSessionTicket(
     @Request() request: express.Request,
-    @Body() body: RetainedSessionTicketPayload
+    @Body() body?: RetainedSessionTicketPayload
   ): Promise<RetainedSessionTicketResponse> {
     // The manual Express route and tsoa both pass the parsed body on request.
     void body

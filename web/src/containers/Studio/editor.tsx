@@ -256,6 +256,8 @@ const SASjsEditor = ({
     (selectedRunTime === RunTimeType.SAS ||
       selectedRunTime === RunTimeType.JS) &&
     retainedRuntimes[selectedRunTime]
+  const displayRetainedSas =
+    displayRetained && selectedRunTime === RunTimeType.SAS
   const displayLog: LogObject | string | undefined = displayRetained
     ? { body: logText, linesCount: countLines(logText) }
     : log
@@ -633,7 +635,7 @@ const SASjsEditor = ({
                     }}
                   />
                 )}
-                {(displayRetained || displayWebout) && (
+                {(displayRetainedSas || displayWebout) && (
                   <StyledTab
                     label={
                       <Tooltip title="Displays content from the _webout fileref">
@@ -643,7 +645,7 @@ const SASjsEditor = ({
                     value="webout"
                   />
                 )}
-                {(displayRetained || displayPrintOutput) && (
+                {(displayRetainedSas || displayPrintOutput) && (
                   <StyledTab label="print" value="printOutput" />
                 )}
               </TabList>
@@ -803,12 +805,12 @@ const SASjsEditor = ({
               )
             )}
           </StyledTabPanel>
-          {(displayRetained || displayWebout) && (
+          {(displayRetainedSas || displayWebout) && (
             <StyledTabPanel value="webout">
               <WebOutPreview output={displayWebout ?? ''} />
             </StyledTabPanel>
           )}
-          {(displayRetained || displayPrintOutput) && (
+          {(displayRetainedSas || displayPrintOutput) && (
             <StyledTabPanel value="printOutput">
               <div>
                 <pre>{displayPrintOutput}</pre>
