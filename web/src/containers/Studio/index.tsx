@@ -537,6 +537,7 @@ const Studio = () => {
           selectedFolderPath={selectedFolderPath}
           folderNode={nodeAt(directoryData, selectedFolderPath)}
           openFolder={handleFolderSelect}
+          refreshFolder={(folderPath: string) => fetchFolder(folderPath, true)}
           focusSearch={searchParams.get('search') === '1'}
           setSelectedFilePath={handleSelect}
           tab={tab}

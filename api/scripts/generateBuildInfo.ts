@@ -17,11 +17,7 @@ import { execSync } from 'child_process'
 import fs from 'fs'
 import path from 'path'
 
-import {
-  SAS_PACKAGES_RELEASE,
-  SAS_PACKAGES_RELEASE_SHA256,
-  resolvedReleaseFile
-} from '../scripts/downloadMacros'
+import { resolvedReleaseFile } from '../scripts/downloadMacros'
 
 const OUT_FILE = path.join(
   __dirname,
@@ -73,25 +69,21 @@ const coreVersion = (): string => {
 /**
  * The macros release the last download installed.
  *
- * A release build resolves the newest upstream tag, so the pin is only the
- * answer when nothing has been recorded yet - a fresh clone, or a build that
- * never ran `downloadMacros`.
+ * Every build runs `downloadMacros` (through `prebuild`), so the record is
+ * there; `unknown` is what a hand-started build that skipped it reports, rather
+ * than a version no binary carries.
  */
 const sasPackages = (): { release: string; sha256: string; source: string } => {
   try {
     const recorded = JSON.parse(fs.readFileSync(resolvedReleaseFile, 'utf8'))
 
     return {
-      release: recorded.tag,
-      sha256: recorded.sha256,
-      source: recorded.source
+      release: typeof recorded.tag === 'string' ? recorded.tag : 'unknown',
+      sha256: typeof recorded.sha256 === 'string' ? recorded.sha256 : 'unknown',
+      source: typeof recorded.source === 'string' ? recorded.source : 'unknown'
     }
   } catch (error) {
-    return {
-      release: SAS_PACKAGES_RELEASE,
-      sha256: SAS_PACKAGES_RELEASE_SHA256,
-      source: 'pinned'
-    }
+    return { release: 'unknown', sha256: 'unknown', source: 'unknown' }
   }
 }
 
@@ -151,6 +143,6 @@ if (
 } else {
   fs.writeFileSync(OUT_FILE, contents)
   console.log(
-    `buildInfo: ${version} ${gitHash} built ${buildDate} (core ${core}, macros ${macros.release} ${macros.source})`
+    `buildInfo: ${version} ${gitHash} built ${buildDate} (core ${core}, macros ${macros.release})`
   )
 }

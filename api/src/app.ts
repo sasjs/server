@@ -6,7 +6,6 @@ import dotenv from 'dotenv'
 
 import {
   copySASjsCore,
-  createWeboutSasFile,
   getAppsFolder,
   getFilesFolder,
   getPackagesFolder,
@@ -165,15 +164,7 @@ export default setProcessVariables().then(async () => {
     }
   }
 
-  const sasautosPath = path.join(process.driveLoc, 'sas', 'sasautos')
-  if (await folderExists(sasautosPath)) {
-    process.logger.warn(
-      `SASAUTOS was not refreshed. To force a refresh, delete the ${sasautosPath} folder`
-    )
-  } else {
-    await copySASjsCore()
-    await createWeboutSasFile()
-  }
+  if (process.env.NODE_ENV !== 'test') await copySASjsCore()
 
   // The published apps, read before the routes are mounted so the permission
   // inventory holds them from the first request - and logged, because an index

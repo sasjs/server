@@ -20,60 +20,37 @@ import {
   sasJSCoreMacrosInfo
 } from '../src/utils/file'
 
-/**
- * The SAS_PACKAGES release the macros are taken from by default, pinned so a
- * pull request and a local build are reproducible: the archive is fetched as one
- * file from codeload and its SHA-256 is checked against
- * `SAS_PACKAGES_RELEASE_SHA256` below.
- *
- * A release build does not use the pin - it resolves the newest upstream tag
- * (see `resolveRelease`) and records it, so a published version carries the
- * freshest macros without anyone editing these constants.
- */
-export const SAS_PACKAGES_RELEASE = '20261111'
-
-/** The SHA-256 of that release's zip archive. */
-export const SAS_PACKAGES_RELEASE_SHA256 =
-  '8bbb0c1ae746faa3c9f1d0d136bce9337fd28fa89e1d9df1abc8d6ea763691c9'
-
 /** The repository the macros come from. */
 export const sasPackagesRepoUrl = 'https://github.com/yabwon/SAS_PACKAGES'
 
 /**
- * Where the release archive is downloaded from. `tag` is explicit because a
- * release build resolves the newest upstream tag instead of using the pin.
+ * Where a release's archive is downloaded from.
+ *
+ * `tag` is always the one resolved from upstream a moment earlier - a build
+ * installs the newest release, not a pinned one.
  */
-export const sasPackagesArchiveUrl = (
-  tag: string = SAS_PACKAGES_RELEASE
-): string =>
+export const sasPackagesArchiveUrl = (tag: string): string =>
   `https://codeload.github.com/yabwon/SAS_PACKAGES/zip/refs/tags/${tag}`
 
 /**
  * What the last download installed, written for `generateBuildInfo.ts` so a
- * binary can report the macro release it carries - which is not always the pin,
- * because a release resolves the newest upstream tag. Gitignored build state.
+ * binary can report the macro release it carries. Gitignored build state.
  */
 export const resolvedReleaseFile = path.join(
   apiRoot,
   '.sas-packages-resolved.json'
 )
 
-/** The release a download used, and whether it was resolved or the pin. */
+/** The release a download used: its upstream tag, and that tag's file hashes. */
 export interface ResolvedRelease {
   /** The upstream tag the macros came from. */
   tag: string
-  /** What the archive must hash to; absent when the tag was resolved at build time. */
-  expectedSha256?: string
-  /** `pinned`, `latest` (resolved now), or `pinned-fallback` (the lookup failed). */
-  source: 'pinned' | 'latest' | 'pinned-fallback'
-  /** Why the pin was used instead of the newest tag, when it was. */
-  fallback?: string
   /**
-   * The tag's file list and blob hashes, from the forge. A resolved release has
-   * no checksum of the archive to compare against, so this is what the
-   * extracted macros are verified against.
+   * The tag's file list and blob hashes, from the forge. The archive codeload
+   * serves publishes no checksum, so this is what the extracted macros are
+   * verified against.
    */
-  tree?: Record<string, string>
+  tree: Record<string, string>
 }
 
 /**
@@ -209,87 +186,80 @@ export const verifyAgainstTree = (
 }
 
 /**
- * Whether this build installs the newest upstream release. The release workflow
- * sets `SASJS_SAS_PACKAGES_LATEST`; a pull request, a local start and anything
- * built from the published package use the pin.
- */
-const latestRequested = (): boolean =>
-  ['1', 'true'].includes(
-    (process.env.SASJS_SAS_PACKAGES_LATEST || '').trim().toLowerCase()
-  )
-
-/**
- * The checksum the last download recorded for `tag`.
+ * The release a previous download recorded, if the record can be read.
  *
- * A resolved release has no pin to compare against, so this is what lets the
- * second run in the same job - `initial`, after `prebuild` downloaded - treat
- * the cache the first run wrote as complete.
+ * The record is written once every file has been copied into the cache, so a
+ * readable one names a release that was installed and verified - which is what
+ * lets a start install from the cache without asking the forge anything.
  */
-const recordedSha256 = async (
-  tag: string,
+const recordedRelease = async (
   file: string = resolvedReleaseFile
-): Promise<string | undefined> => {
+): Promise<{ tag: string; sha256: string } | undefined> => {
   try {
     const recorded = JSON.parse(await fs.promises.readFile(file, 'utf8'))
 
-    return recorded.tag === tag && typeof recorded.sha256 === 'string'
-      ? recorded.sha256
+    return typeof recorded.tag === 'string' &&
+      typeof recorded.sha256 === 'string'
+      ? { tag: recorded.tag, sha256: recorded.sha256 }
       : undefined
   } catch (error) {
     return undefined
   }
 }
 
+const recordedSha256 = async (
+  tag: string,
+  file: string = resolvedReleaseFile
+): Promise<string | undefined> => {
+  const recorded = await recordedRelease(file)
+
+  return recorded?.tag === tag ? recorded.sha256 : undefined
+}
+
 /**
- * Which release this download installs.
+ * Which release this download installs: the newest upstream tag.
  *
- * The pin is the default, so a pull request and a developer build install the
- * release they were tested against. A release build asks for the newest tag
- * instead - it is the artefact that should carry the freshest macros - and
- * falls back to the pin, saying so, if the lookup fails: a release is better
- * shipped from a known release than not shipped.
+ * There is no fallback, deliberately. A pinned copy installed because a lookup
+ * failed is how a server ends up shipping macros years behind upstream while
+ * reporting success - which is the report this path exists to answer. A build
+ * that cannot resolve and verify the newest release stops, and says which phase
+ * failed and what an operator can do about it.
  */
 export const resolveRelease = async ({
-  resolveLatest = false,
   listTags = latestReleaseTags,
   fetchTree = tagTree
 }: {
-  resolveLatest?: boolean
   listTags?: () => Promise<string[]>
   fetchTree?: (tag: string) => Promise<Record<string, string>>
 } = {}): Promise<ResolvedRelease> => {
-  if (!resolveLatest)
-    return {
-      tag: SAS_PACKAGES_RELEASE,
-      expectedSha256: SAS_PACKAGES_RELEASE_SHA256,
-      source: 'pinned'
-    }
+  let tag: string | undefined
 
   try {
-    const tag = newestTag(await listTags())
-
-    if (!tag)
-      throw new Error('the repository lists no date-shaped release tags')
-
-    // Fetched before the archive: without it there is nothing to verify the
-    // download against, and the pin - which has a checksum - is the safer
-    // answer than an unverifiable "latest".
-    const tree = await fetchTree(tag)
-
-    return { tag, source: 'latest', tree }
+    tag = newestTag(await listTags())
   } catch (error) {
-    console.warn(
-      `Could not resolve and verify the newest SAS_PACKAGES release; using the pinned release ${SAS_PACKAGES_RELEASE}: ${message(
+    throw new Error(
+      `Could not list the SAS_PACKAGES release tags: ${message(
         error
-      )}`
+      )}. The build installs the newest upstream release, so the listing is not optional - retry, and check that git can reach ${sasPackagesRepoUrl}.`
+    )
+  }
+
+  if (!tag)
+    throw new Error(
+      `Could not resolve the newest SAS_PACKAGES release: ${sasPackagesRepoUrl} lists no date-shaped release tags.`
     )
 
-    return {
-      tag: SAS_PACKAGES_RELEASE,
-      expectedSha256: SAS_PACKAGES_RELEASE_SHA256,
-      source: 'pinned-fallback',
-      fallback: message(error)
-    }
+  try {
+    // Fetched before the archive: without the tag's tree there is nothing to
+    // verify the download against, and an unverified archive is not something
+    // to install.
+    return { tag, tree: await fetchTree(tag) }
+  } catch (error) {
+    throw new Error(
+      `Could not verify the SAS_PACKAGES release ${tag} against its tree: ${message(
+        error
+      )}. The build installs the newest upstream release and verifies it, so it cannot continue - GITHUB_TOKEN lifts the api.github.com rate limit, and a retry covers the forge having a bad day.`
+    )
   }
 }
 
@@ -305,7 +275,7 @@ const writeResolvedRelease = async (
 
   await fs.promises.writeFile(
     file,
-    JSON.stringify({ ...recorded, sha256 }, null, 2) + '\n'
+    JSON.stringify({ ...recorded, sha256, source: 'latest' }, null, 2) + '\n'
   )
 }
 
@@ -341,7 +311,7 @@ export const macroFileName = (pathInRepo: string): string =>
  * A macro's name in the archive is a plain file name: a `.` or `..` segment
  * would target a directory, a `/` would reach into a subfolder or out of the
  * macros folder, and a `\` is a separator on the Windows the server is also
- * packaged for - each is an escape, and a pinned release carries none.
+ * packaged for - each is an escape, and a release archive carries none.
  */
 const isUnsafeMacroName = (name: string): boolean =>
   name === '.' || name === '..' || name.includes('/') || name.includes('\\')
@@ -361,7 +331,7 @@ const attempts = 3
  * connection would otherwise hold `npm run build` and `npm start` open with no
  * message.
  *
- * The pinned archive is 13,574,154 bytes - the whole repository zip, not only
+ * The archive is 13,574,154 bytes - the whole repository zip, not only
  * its macros - so 120 seconds leaves room for about 113 KB/s sustained, well
  * under what a CI runner or a laptop manages, and three attempts before the
  * build fails. A shorter budget spends all the retries on a slow-but-healthy
@@ -418,8 +388,7 @@ const fileSha256 = async (filePath: string): Promise<string> =>
  * The release marker proves which release the cache claims to hold; this
  * proves it holds that release. Without it a cached macro that was edited or
  * swapped after the download would be installed silently, and the archive
- * checksum - the reason the release is pinned - would only be checked on the
- * runs that actually download.
+ * checksum would only be checked on the runs that actually download.
  */
 export const cacheContentDigest = async (
   cacheFolder: string,
@@ -442,7 +411,7 @@ export const cacheContentDigest = async (
 export const writeCacheManifest = async (
   cacheFolder: string,
   names: string[],
-  expectedSha256: string = SAS_PACKAGES_RELEASE_SHA256
+  expectedSha256: string
 ) => {
   await createFile(path.join(cacheFolder, '.macrolist'), names.join('\n'))
   await createFile(
@@ -484,7 +453,7 @@ export const cachedDownloadsAreCurrent = async (
   cacheFolder: string = downloadCache,
   listPath: string = downloadCacheList,
   forced: boolean = force,
-  expectedSha256: string = SAS_PACKAGES_RELEASE_SHA256
+  expectedSha256: string
 ): Promise<boolean> => {
   if (forced) return false
   if (!(await fileExists(listPath))) return false
@@ -524,7 +493,7 @@ export const installFromCache = async (
   cacheFolder: string = downloadCache,
   listPath: string = sasJSCoreMacrosInfo,
   forced: boolean = force,
-  expectedSha256: string = SAS_PACKAGES_RELEASE_SHA256
+  expectedSha256: string
 ): Promise<boolean> => {
   const cacheList = path.join(cacheFolder, path.basename(downloadCacheList))
 
@@ -571,7 +540,7 @@ export const cacheDownloads = async (
   names: string[],
   folder: string = sasJSCoreMacros,
   cacheFolder: string = downloadCache,
-  expectedSha256: string = SAS_PACKAGES_RELEASE_SHA256
+  expectedSha256: string
 ) => {
   await deleteFolder(cacheFolder)
   await createFolder(cacheFolder)
@@ -626,17 +595,12 @@ export const removeStaleDownloads = async (
 export interface DownloadMacrosOptions {
   /** Where the release archive is fetched from. */
   archiveUrl?: string
-  /** The SHA-256 the archive must match; defaults to the pinned release's. */
+  /** The SHA-256 the archive must match, when the caller knows it (the spec does). */
   expectedSha256?: string
   /** Seconds to wait before retrying; the default backs off linearly. */
   waitSeconds?: (attempt: number) => number
   /** Milliseconds one attempt may take; defaults to `downloadTimeoutMs`. */
   timeoutMs?: number
-  /**
-   * Install the newest upstream tag rather than the pin. Set by the release
-   * workflow through `SASJS_SAS_PACKAGES_LATEST`; defaults to that.
-   */
-  resolveLatest?: boolean
   /** Where the tags come from; the spec replaces `git ls-remote`. */
   listTags?: () => Promise<string[]>
   /** Where a tag's blob hashes come from; the spec replaces the API call. */
@@ -728,7 +692,7 @@ const extractMacros = async (
       )
 
     // The bytes, not a decoded string: re-encoding a macro that is not valid
-    // UTF-8 would install it with U+FFFD where the pinned archive had bytes,
+    // UTF-8 would install it with U+FFFD where the archive had bytes,
     // and the archive checksum would prove nothing.
     macros.push({ name, content: entry.getData() })
   }
@@ -744,11 +708,13 @@ const extractMacros = async (
 }
 
 /**
- * The release's archive, its checksum verified when one is known, then the
- * SPF/Macros files extracted from it.
+ * The newest release's archive, its checksum verified when one is known, then
+ * the SPF/Macros files extracted from it.
  *
- * Which release that is comes from `resolveRelease`: the pin by default, or the
- * newest upstream tag when the build asks for it.
+ * Which release that is comes from `resolveRelease`, which always resolves the
+ * newest upstream tag and never falls back to a pinned one. The sources of both
+ * halves are options so a test can point them at a stand-in instead of the forge
+ * - a unit test is then a function of its inputs and never reaches the network.
  */
 export const downloadMacros = async (
   folder: string = sasJSCoreMacros,
@@ -759,24 +725,50 @@ export const downloadMacros = async (
     expectedSha256,
     waitSeconds = (attempt: number) => attempt * 5,
     timeoutMs = downloadTimeoutMs,
-    resolveLatest = latestRequested(),
     listTags,
     fetchTree,
     resolvedReleasePath = resolvedReleaseFile
   }: DownloadMacrosOptions = {}
 ) => {
-  const release = await resolveRelease({ resolveLatest, listTags, fetchTree })
+  // The cache answers before the forge is asked. A record plus a marker plus the
+  // contents digest prove the cache holds the release it claims, and that
+  // release was verified against its tag's tree when it was downloaded - so a
+  // start over a warm cache needs no network at all, and the second run in a job
+  // (`prebuild` downloading, then `initial`) costs nothing.
+  //
+  // `--force` skips this, which is what keeps a build honest: `prebuild` forces,
+  // so a build always resolves the newest tag rather than installing whatever a
+  // previous run left behind.
+  if (!forced && expectedSha256 === undefined) {
+    const cached = await recordedRelease(resolvedReleasePath)
+
+    if (
+      cached &&
+      (await installFromCache(
+        folder,
+        cacheFolder,
+        path.join(folder, '.macrolist'),
+        false,
+        cached.sha256
+      ))
+    ) {
+      console.info(
+        `Macros installed from ${cacheFolder} (${cached.tag}); the forge was not asked (npm run downloadMacros -- --force resolves the newest release)`
+      )
+
+      return
+    }
+  }
+
+  const release = await resolveRelease({ listTags, fetchTree })
   const url = archiveUrl ?? sasPackagesArchiveUrl(release.tag)
 
-  // A release build runs twice in one job - `prebuild` forces a download, then
-  // `initial` installs from the cache it wrote - and the newest tag has no pin
-  // to compare against, so the recorded checksum is what makes the second run a
-  // cache hit rather than a second 13 MB fetch. It is only trusted for the tag
-  // it was recorded for.
+  // Reached when there was no usable cache: the run resolves the newest tag, and
+  // a record for that same tag (a forced download earlier in this job, say) is
+  // what makes this a cache hit rather than a second 13 MB fetch. It is only
+  // trusted for the tag it was recorded for.
   const expected =
-    expectedSha256 ??
-    release.expectedSha256 ??
-    (await recordedSha256(release.tag, resolvedReleasePath))
+    expectedSha256 ?? (await recordedSha256(release.tag, resolvedReleasePath))
 
   if (
     expected &&
@@ -796,7 +788,7 @@ export const downloadMacros = async (
   }
 
   console.info(
-    `Downloading macros from ${url} (${release.source === 'latest' ? `newest upstream release ${release.tag}` : `${release.source} release ${release.tag}`})`
+    `Downloading macros from ${url} (newest upstream release ${release.tag})`
   )
 
   // Written before the cache is rebuilt: after that the list describes the new
@@ -809,14 +801,19 @@ export const downloadMacros = async (
 
   if (expected && actualSha256 !== expected)
     throw new Error(
-      `Failed to download the SAS_PACKAGES macros from ${url}: the archive's SHA-256 is ${actualSha256}, but ${release.tag} is ${expected}.`
+      `Failed to download the SAS_PACKAGES macros from ${url}: the archive's SHA-256 is ${actualSha256}, but the ${expectedSha256 === undefined ? 'recorded' : 'expected'} SHA-256 for ${release.tag} is ${expected}.`
     )
 
   const macros = await extractMacros(archive, url)
 
-  // A resolved release has no archive checksum to compare against, so the bytes
-  // are checked against the tag's own tree before anything is installed.
-  if (release.tree) verifyAgainstTree(release.tag, macros, release.tree)
+  // Two ways to know the bytes are the release's, and one of them is enough. A
+  // caller that states the archive's SHA-256 has made the stronger assertion,
+  // and the tree is the answer for the normal case - a build, which knows only
+  // the tag it resolved a moment ago. Checking the tree AS WELL would refuse an
+  // archive the caller pinned deliberately (the spec's fixtures do), for a
+  // disagreement that says nothing about the release.
+  if (expectedSha256 === undefined)
+    verifyAgainstTree(release.tag, macros, release.tree)
 
   // A clean clone has no `api/sas/sasautos` - it is gitignored and normally
   // created by `copySASjsCore` - and this script is documented as runnable on
@@ -843,5 +840,6 @@ export const downloadMacros = async (
 }
 
 // Run only when invoked as a script, so a spec can import the helpers above
-// without starting a download.
-if (require.main === module) downloadMacros()
+// without starting a download. `--force` means "fetch again rather than install
+// from the cache"; what is fetched is always the newest upstream release.
+if (require.main === module) downloadMacros(undefined, undefined, force)

@@ -24,7 +24,7 @@ components:
                     properties:
                         source:
                             type: string
-                            description: '`pinned`, `latest` (resolved by the release build) or `pinned-fallback`.'
+                            description: '`latest`, a legacy `pinned` or `pinned-fallback`, or `unknown`.'
                         sha256:
                             type: string
                             description: 'SHA-256 of that release''s archive.'
@@ -36,7 +36,7 @@ components:
                         - sha256
                         - release
                     type: object
-                    description: 'The SAS_PACKAGES release the macros came from.'
+                    description: "The SAS_PACKAGES release the macros came from. Builds resolve the newest\nupstream tag without a pinned fallback; starts can reuse an existing cache."
             required:
                 - version
                 - gitHash

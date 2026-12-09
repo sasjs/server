@@ -214,6 +214,12 @@ jobs:
         run: npm run build
         env:
           CI: true
+          # The build resolves the newest SAS_PACKAGES tag and verifies the
+          # archive against that tag's tree through api.github.com, which
+          # authenticates by token. Without one the request spends the shared
+          # runner's unauthenticated budget, and a 403 there fails the build
+          # rather than quietly installing older macros.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   build-web:
     runs-on: ubuntu-22.04
@@ -455,6 +461,9 @@ jobs:
       - name: Build the server
         working-directory: ./api
         run: npm run build
+        env:
+          # The forced macro download verifies the newest tag via api.github.com.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # A fresh database per run: the server only logs its seed lines the first
       # time it creates the admin account, and ADMIN_PASSWORD_INITIAL is required

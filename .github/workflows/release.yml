@@ -250,14 +250,6 @@ jobs:
           # release a binary is without downloading it again.
           SASJS_SERVER_VERSION: ${{ steps.publish.outputs.tag }}
           SASJS_SERVER_GIT_HASH: ${{ github.sha }}
-          # The macros come from the newest upstream tag rather than the pin;
-          # downloadMacros records the tag and checksum it used, which
-          # buildInfo then carries into the binary.
-          SASJS_SAS_PACKAGES_LATEST: '1'
-          # The resolved tag is verified against its tree through api.github.com,
-          # which authenticates by token. Without one the request spends the
-          # shared runner's unauthenticated budget, and a 403 there would quietly
-          # turn the release into a pinned one.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # The packaged binary is the only artefact this release ships that runs on

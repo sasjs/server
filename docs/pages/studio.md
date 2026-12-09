@@ -66,7 +66,7 @@ Pasting is a keyboard action - Ctrl+V, or Paste in the editor's own menu. A past
 
 The big difference between SASjs Studio and other SAS executors is that every execution is with a CLEAN session.
 
-Every session also runs with the [SASjs core](https://core.sasjs.io) macros on the `SASAUTOS` path, so any of them - `mp_abort`, `mf_getuser`, `mv_createfolder` - can be called from a program without a `%include`. The server copies the library into the drive's `sas/sasautos` folder at startup and leaves it alone while the folder exists: delete that folder and restart to pick up a newer release.
+Every session also has the [SASjs core](https://core.sasjs.io) macros on its `SASAUTOS` path, so they can be called without a `%include`. They are editable in the Drive at `/sasautos`, subject to ordinary Drive permissions. On every server startup, bundled macro files (including `webout.sas`) are overwritten with the shipped versions; other files in the folder are left unchanged. A macro that a later release stops shipping is not removed: it stays in the folder, and on the `SASAUTOS` path, until it is deleted. Changes to macros can affect programs run by other users, so restrict write access appropriately.
 
 Other than that, everything works as you would expect. The log is sent to the log window, and the WEBOUT page contains any content sent to the _webout fileref.
 

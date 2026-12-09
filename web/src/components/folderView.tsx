@@ -14,6 +14,9 @@ import {
 
 import FileTypeIcon from './fileTypeIcon'
 import FolderSearch from './folderSearch'
+import BootstrapSnackbar, { AlertSeverityType } from './snackbar'
+import { UploadButton } from './fileUpload'
+import { describeUpload, type UploadOutcome } from '../utils/driveUpload'
 import { LOADING_SUFFIX, childrenOf } from '../utils/driveTree'
 import {
   breadcrumbOf,
@@ -35,6 +38,8 @@ interface Props {
   onOpenFile: (filePath: string) => void
   /** Goes to a folder - a crumb, or a folder in the listing. */
   onOpenFolder: (folderPath: string) => void
+  /** Re-reads this folder from the server, after the drive has changed. */
+  refreshFolder?: (folderPath: string) => void
   /** Puts the cursor in the search box when the page was opened to search it. */
   focusSearch?: boolean
 }
@@ -57,6 +62,7 @@ const FolderView = ({
   node,
   onOpenFile,
   onOpenFolder,
+  refreshFolder,
   focusSearch
 }: Props) => {
   // This page has exactly one search box, and it answers for this folder: the
@@ -64,6 +70,14 @@ const FolderView = ({
   // recursively. The query is held here rather than in the box so the page can tell
   // whether a search is running.
   const [search, setSearch] = useState({ path, value: '' })
+
+  // The last upload's outcome, as the notice under the listing says it. Held
+  // here rather than in the upload control because the notice belongs to the
+  // page: it names what landed in THIS folder.
+  const [notice, setNotice] = useState<{
+    message: string
+    severity: AlertSeverityType
+  } | null>(null)
   const query = search.path === path ? search.value : ''
   const setQuery = (value: string) => setSearch({ path, value })
 
@@ -110,56 +124,97 @@ const FolderView = ({
       ? onOpenFolder(child.relativePath)
       : onOpenFile(child.relativePath)
 
+  /**
+   * An upload is over: say what landed, then re-read the level.
+   *
+   * The folder is re-read because the listing above is the server's answer and
+   * the upload has just changed it - a page that kept showing the old listing
+   * would make a successful upload look like a no-op. The tree is re-read by the
+   * same call, so the new files appear in the explorer too.
+   */
+  const uploaded = (outcome: UploadOutcome) => {
+    const { message, failed } = describeUpload(outcome)
+
+    setNotice({
+      message,
+      severity: failed ? AlertSeverityType.Error : AlertSeverityType.Success
+    })
+
+    if (outcome.created.length) refreshFolder?.(path)
+  }
+
   return (
     <Box sx={{ p: 2, maxWidth: 960 }}>
       <Box
         sx={{
           display: 'flex',
           flexWrap: 'wrap',
-          alignItems: 'baseline',
-          gap: 0.5
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: 1
         }}
       >
-        {crumbs.map((crumb, index) => {
-          const last = index === crumbs.length - 1
+        <Box sx={{ minWidth: 0 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'baseline',
+              gap: 0.5
+            }}
+          >
+            {crumbs.map((crumb, index) => {
+              const last = index === crumbs.length - 1
 
-          return (
-            <Box key={crumb.path || 'root'} sx={{ display: 'flex', gap: 0.5 }}>
-              {index > 0 && (
-                <Typography variant="body2" color="text.secondary">
-                  /
-                </Typography>
-              )}
-              <Typography
-                variant="body2"
-                component={last ? 'span' : 'button'}
-                onClick={last ? undefined : () => onOpenFolder(crumb.path)}
-                sx={
-                  last
-                    ? { color: 'text.primary' }
-                    : {
-                        border: 0,
-                        p: 0,
-                        background: 'none',
-                        cursor: 'pointer',
-                        color: 'primary.main',
-                        font: 'inherit'
-                      }
-                }
-              >
-                {crumb.name}
-              </Typography>
-            </Box>
-          )
-        })}
+              return (
+                <Box
+                  key={crumb.path || 'root'}
+                  sx={{ display: 'flex', gap: 0.5 }}
+                >
+                  {index > 0 && (
+                    <Typography variant="body2" color="text.secondary">
+                      /
+                    </Typography>
+                  )}
+                  <Typography
+                    variant="body2"
+                    component={last ? 'span' : 'button'}
+                    onClick={last ? undefined : () => onOpenFolder(crumb.path)}
+                    sx={
+                      last
+                        ? { color: 'text.primary' }
+                        : {
+                            border: 0,
+                            p: 0,
+                            background: 'none',
+                            cursor: 'pointer',
+                            color: 'primary.main',
+                            font: 'inherit'
+                          }
+                    }
+                  >
+                    {crumb.name}
+                  </Typography>
+                </Box>
+              )
+            })}
+          </Box>
+
+          <Typography variant="h6" sx={{ mt: 1 }}>
+            {name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {node ? summary.join(' · ') : 'Reading this folder…'}
+          </Typography>
+        </Box>
+
+        {/* Uploading is how a reader puts files they already have into this
+            folder - the explorer's "Add File" creates an empty one, which is the
+            other half of the same job. It sits beside the folder's name rather
+            than in a menu, because a reader who has opened a folder is usually
+            here to do something to it. */}
+        <UploadButton folderPath={path} onFinished={uploaded} />
       </Box>
-
-      <Typography variant="h6" sx={{ mt: 1 }}>
-        {name}
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        {node ? summary.join(' · ') : 'Reading this folder…'}
-      </Typography>
 
       <Box sx={{ my: 2 }}>
         {/* The folder's own search, here rather than in the header: a reader who has
@@ -231,6 +286,16 @@ const FolderView = ({
           </Table>
         </TableContainer>
       )}
+
+      {/* The upload's answer, under the listing it changed. Success and failure
+          share the notice so the reader sees one line rather than a toast that
+          scrolls away and a dialog they have to dismiss. */}
+      <BootstrapSnackbar
+        open={notice !== null}
+        setOpen={() => setNotice(null)}
+        message={notice?.message ?? ''}
+        severity={notice?.severity ?? AlertSeverityType.Success}
+      />
     </Box>
   )
 }

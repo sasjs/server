@@ -3,11 +3,6 @@
 # Append a "Bundled upstream" section to a GitHub release body: the @sasjs/core
 # version and the SAS_PACKAGES release the macros came from.
 #
-# A release resolves both upstreams at build time rather than using the pins a
-# pull request is tested against, so this section is what tells a reader (and a
-# support ticket) what the published binary actually carries - including when a
-# lookup failed and the pin was used instead.
-#
 # Run by .github/workflows/release.yml once the release has been published, so it
 # is only ever called for a tag that exists. It is idempotent: the section is
 # added once and skipped on any later run.
@@ -37,8 +32,6 @@ read_json() {
 
 MACROS_TAG=$(read_json api/.sas-packages-resolved.json '.tag')
 MACROS_SHA=$(read_json api/.sas-packages-resolved.json '.sha256')
-MACROS_SOURCE=$(read_json api/.sas-packages-resolved.json '.source')
-MACROS_FALLBACK=$(read_json api/.sas-packages-resolved.json '.fallback')
 
 CORE_VERSION=$(read_json api/.upstream-core.json '.version')
 CORE_SOURCE=$(read_json api/.upstream-core.json '.source')
@@ -75,13 +68,14 @@ section=$(cat <<EOF
 
 ## Bundled upstream
 
-This release resolves its macros at build time instead of using the pins a pull
-request is tested against, so it carries the newest of each when it was cut:
+This release resolves its macros at build time, so it carries the newest of each
+when it was cut. SAS_PACKAGES has no pinned fallback: a build that cannot resolve
+the newest upstream tag fails rather than shipping an older one.
 
 | Upstream | Version | Taken from |
 | --- | --- | --- |
 | \`@sasjs/core\` | ${CORE_VERSION:-not recorded} | $(describe_source "$CORE_SOURCE" "$CORE_FALLBACK") |
-| SAS_PACKAGES | ${MACROS_TAG:-not recorded} | $(describe_source "$MACROS_SOURCE" "$MACROS_FALLBACK") |
+| SAS_PACKAGES | ${MACROS_TAG:-not recorded} | $(describe_source latest) |
 
 $([[ -n "$MACROS_SHA" ]] && echo "SAS_PACKAGES archive SHA-256: \`${MACROS_SHA}\`. Run \`GET /SASjsApi/admin/diagnostics\` on a running server to read the same values out of the binary." || echo "Run \`GET /SASjsApi/admin/diagnostics\` on a running server to read these values out of the binary.")
 EOF
