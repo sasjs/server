@@ -85,6 +85,41 @@
     "summary": "Get the lint rules that apply to a drive path"
   },
   {
+    "method": "GET",
+    "path": "/SASjsApi/code/retained-session",
+    "summary": "Check retained session capability"
+  },
+  {
+    "method": "POST",
+    "path": "/SASjsApi/code/retained-session",
+    "summary": "Mint a ticket for a retained SAS or JavaScript session"
+  },
+  {
+    "method": "GET",
+    "path": "/SASjsApi/code/sessions",
+    "summary": "List retained sessions"
+  },
+  {
+    "method": "POST",
+    "path": "/SASjsApi/code/sessions",
+    "summary": "Create a retained SAS or JavaScript session"
+  },
+  {
+    "method": "DELETE",
+    "path": "/SASjsApi/code/sessions/{sessionId}",
+    "summary": "Terminate a retained session"
+  },
+  {
+    "method": "GET",
+    "path": "/SASjsApi/code/sessions/{sessionId}/output",
+    "summary": "Poll output from a retained session"
+  },
+  {
+    "method": "POST",
+    "path": "/SASjsApi/code/sessions/{sessionId}/run",
+    "summary": "Submit code to a retained session"
+  },
+  {
     "method": "POST",
     "path": "/SASjsApi/code/trigger",
     "summary": "Trigger code and return a session ID"

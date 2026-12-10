@@ -643,7 +643,7 @@
 <div class="md-content" data-md-component="content">
 <article class="md-content__inner md-typeset">
 <h1 id="sessions">Sessions<a class="headerlink" href="#sessions" title="Permanent link">¶</a></h1>
-<p>A session occurs in a session folder, and may be executed using either a SAS or a JS runtime.  The session folder will contain any uploaded files, as well as the program / script being executed (prepended with code to enable relevant variables, such as URL parameters).</p>
+<p>An ordinary request-based session occurs in a session folder, and may be executed using either a SAS or a JS runtime. The session folder contains any uploaded files and the program / script being executed (prepended with code to enable relevant variables, such as URL parameters). Studio also offers <a href="../studio/#retained-sessions">retained SAS and JS sessions</a> on supported Unix servers; these use a separate live connection and lifecycle, not the request-based sessions described below.</p>
 <p>The program itself will write the output to <code>_webout</code>, setting the header properties in a file, the location of which is in the <code>sasjs_stpsrv_header_loc</code> variable.</p>
 <h2 id="sas-runtime">SAS Runtime<a class="headerlink" href="#sas-runtime" title="Permanent link">¶</a></h2>
 <p>In triggering the SAS executable, there are two factors that need to be overcome:</p>

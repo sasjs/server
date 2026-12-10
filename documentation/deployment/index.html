@@ -523,6 +523,24 @@
 </a>
 </li>
 <li class="md-nav__item">
+<a class="md-nav__link" href="#compatibility">
+<span class="md-ellipsis">
+      
+        Compatibility
+      
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#reverse-proxy">
+<span class="md-ellipsis">
+      
+        Reverse proxy
+      
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
 <a class="md-nav__link" href="#the-working-directory-matters">
 <span class="md-ellipsis">
       
@@ -685,6 +703,24 @@
 <span class="md-ellipsis">
       
         Choosing a supervisor
+      
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#compatibility">
+<span class="md-ellipsis">
+      
+        Compatibility
+      
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#reverse-proxy">
+<span class="md-ellipsis">
+      
+        Reverse proxy
       
     </span>
 </a>
@@ -853,6 +889,13 @@
 </table>
 <p>The recipes below assume the npm install (<code>npm install -g @sasjs/server</code>), so the command is <code>sasjs-server</code>. With the <a href="../installation/#standalone-executable">standalone executable</a>, use its path instead: <code>api-linux</code>, <code>api-macos</code> or <code>api-win.exe</code>.</p>
 <p>Do not run it as root. The server refuses to start as root unless <a href="../settings/#run_as"><code>RUN_AS</code></a> is set to <code>root</code> deliberately.</p>
+<h2 id="compatibility">Compatibility<a class="headerlink" href="#compatibility" title="Permanent link">¶</a></h2>
+<p>Server mode requires MongoDB 4.4 or later. Compatibility with the Azure Cosmos DB Mongo API has not been verified.</p>
+<p>Npm and source installs require Node.js 20.19.0 or later. The standalone executable bundles its own Node.js runtime; the separately configured JS execution runtime still uses <code>NODE_PATH</code>.</p>
+<h2 id="reverse-proxy">Reverse proxy<a class="headerlink" href="#reverse-proxy" title="Permanent link">¶</a></h2>
+<p><a href="../studio/#retained-sessions">Studio retained SAS and JS sessions</a> use a WebSocket on supported Unix servers. Configure any reverse proxy in front of the server to pass the WebSocket <code>Upgrade</code> header; otherwise these sessions cannot connect. Retained JS executes arbitrary host code with the server process's privileges and is not a sandbox; enable it only for trusted users.</p>
+<p>For retained sessions behind a TLS-terminating proxy, set <code>TRUST_PROXY</code> to identify <strong>only</strong> the actual directly connected proxy addresses (for example <code>loopback</code> for a proxy on the same host). The backend relies on that trusted peer for the public origin; <code>API_SERVER_URL</code> may instead be an internal callback URL and need not equal the public URL. The proxy <strong>must</strong> validate the incoming <code>Host</code> against the deployment's allowed public hosts, reject unknown hosts, and overwrite (never append to or pass through client-supplied) <code>X-Forwarded-Host</code> and <code>X-Forwarded-Proto</code> for both HTTP requests and WebSocket upgrades. Send exactly one canonical host authority (lowercase, no default port, userinfo, path, whitespace or comma) and one lowercase <code>http</code> or <code>https</code> protocol. Network-isolate the backend so only the trusted proxy can connect; this includes restricting local access if <code>loopback</code> is trusted. A broad setting such as <code>true</code>, a hop count reachable directly, or a trusted proxy that accepts forged hosts or forwarded headers defeats the origin/DNS-rebinding protection. These requirements are not enforced by SASjs Server. Explicitly allowed cross-origin clients still require CORS enabled and their origins in <code>WHITELIST</code>.</p>
+<p>For direct connections, the listener's IP address (or <code>localhost</code> on loopback) is accepted by default, but another hostname is not automatically trusted even if it resolves to the listener: matching Host and Origin alone cannot distinguish DNS rebinding. Configure <code>API_SERVER_URL</code> to the exact public scheme, hostname and port if it is also appropriate for server callbacks. Alternatively explicitly enable CORS and list the trusted origin in <code>WHITELIST</code>; this also permits CORS requests from that origin. An unconfigured hostname is therefore incompatible with retained sessions; no hostname inference is safe here. Where the public origin and callback URL must differ without enabling CORS, a separate explicit retained-origin setting would be needed.</p>
 <h2 id="the-working-directory-matters">The working directory matters<a class="headerlink" href="#the-working-directory-matters" title="Permanent link">¶</a></h2>
 <p><code>.env</code> is read from the working directory, and <code>sasjs_root</code> - SAS WORK, the drive, the package cache and the logs - is created there. Every recipe below sets a working directory, and it should be a location that persists across restarts rather than, say, a user's home directory on a machine that is rebuilt.</p>
 <h2 id="linux-systemd">Linux: systemd<a class="headerlink" href="#linux-systemd" title="Permanent link">¶</a></h2>
@@ -985,7 +1028,7 @@
 <h2 id="what-a-restart-costs">What a restart costs<a class="headerlink" href="#what-a-restart-costs" title="Permanent link">¶</a></h2>
 <ul>
 <li>Sessions live in the server's memory, so a restart drops every session, ready or running. There is no session store to recover from.</li>
-<li>A session is destroyed about 15 minutes after it is created, and a running one gets ten more minutes. Its folder is removed at that point.</li>
+<li>An ordinary session is destroyed about 15 minutes after it is created, and a running one gets ten more minutes. Its folder is removed at that point. Studio's <a href="../studio/#retained-sessions">retained SAS and JS sessions</a> instead have a 30-minute inactivity limit and end when their connection closes.</li>
 <li>SIGTERM and SIGINT drain in-flight HTTP requests for up to five seconds before the sockets are closed. A SAS process that is already running is a child of the server and is killed with it, so its log stops mid-program and the client sees the connection reset.</li>
 <li><code>.env</code> and the rest of the configuration are read at boot, so an edit takes effect on the next restart.</li>
 </ul>
