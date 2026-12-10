@@ -17,7 +17,8 @@ import {
   createChangesKeyHandler
 } from '../changesShortcut'
 import { AppContext, RunTimeType } from '../../../../context/appContext'
-import { applyRunTimeSelection } from '../runTime'
+import { useRetainedSession } from '../../../../context/retainedSessionContext'
+import { applyRunTimeSelection, runTimeForPath } from '../runTime'
 import { extensionOf } from '../../../../utils/files'
 import { AlertSeverityType } from '../../../../components/snackbar'
 import type { SnackbarAction } from '../../../../components/snackbar'
@@ -120,16 +121,32 @@ function applyRevert(
 
 type UseEditorParams = {
   selectedFilePath: string
+  selectedFolderPath?: string
   setSelectedFilePath: (filePath: string, refreshSideBar?: boolean) => void
   setTab: Dispatch<SetStateAction<string>>
 }
 
 const useEditor = ({
   selectedFilePath,
+  selectedFolderPath,
   setSelectedFilePath,
   setTab
 }: UseEditorParams) => {
   const appContext = useContext(AppContext)
+  const retained = useRetainedSession()
+  const {
+    retainOn,
+    setRetainOn,
+    available,
+    runtimes: retainedRuntimes,
+    active: sessionActive,
+    logText,
+    printText,
+    weboutText,
+    endReason,
+    run: retainedRun,
+    terminate
+  } = retained
   const { Dialog, setOpenModal, setModalTitle, setModalPayload } = useModal()
   const { Snackbar, setOpenSnackbar, setSnackbarMessage, setSnackbarSeverity } =
     useSnackbar()
@@ -144,12 +161,22 @@ const useEditor = ({
     [setPrevFileContentState]
   )
   const [fileContent, setFileContent] = useState('')
+  const setEditorContent = (value: string) => {
+    if (!selectedFilePath && value !== fileContent) {
+      try {
+        localStorage.setItem('fileContent', value)
+      } catch {
+        // Browser storage is optional; editing and drive saves must still work.
+      }
+    }
+    setFileContent(value)
+  }
   const [log, setLog] = useState<LogObject | string>()
   const [webout, setWebout] = useState<string>()
   const [printOutput, setPrintOutput] = useState<string>()
   const [runTimes, setRunTimes] = useState<string[]>([])
   const [selectedRunTime, setSelectedRunTime] = useState<RunTimeType>(
-    RunTimeType.SAS
+    (retained.sessionRuntime as RunTimeType | null) ?? RunTimeType.SAS
   )
   const [selectedFileExtension, setSelectedFileExtension] = useState('')
   const [openFilePathInputModal, setOpenFilePathInputModal] = useState(false)
@@ -504,7 +531,16 @@ const useEditor = ({
            itself, and the editor gets its full width back. A formatting
            comparison is left alone - it describes a rewrite, not the save. */
         setReview((current) => (current?.kind === 'saved' ? null : current))
-        if (normalizedPath) setSelectedFilePath(normalizedPath, true)
+        if (normalizedPath) {
+          if (!selectedFilePath) {
+            try {
+              localStorage.removeItem('fileContent')
+            } catch {
+              // The drive save already succeeded, even if storage is blocked.
+            }
+          }
+          setSelectedFilePath(normalizedPath, true)
+        }
         setSnackbarMessage('File saved!')
         setSnackbarSeverity(AlertSeverityType.Success)
         setOpenSnackbar(true)
@@ -560,7 +596,8 @@ const useEditor = ({
   const handleRunBtnClick = () =>
     runCode(getSelection(editorRef.current as any) || fileContent)
 
-  const runCode = useCallback(
+  /** The one-shot path used when Retain is off or the runtime is not SAS. */
+  const runViaAxios = useCallback(
     (code: string) => {
       setIsLoading(true)
 
@@ -646,8 +683,107 @@ const useEditor = ({
     ]
   )
 
+  /** A retained submission is sent unchanged, with no HTTP fallback. */
+  const runCode = useCallback(
+    (code: string) => {
+      if (retained.isLogoutBlocked()) {
+        setSnackbarMessage('Logout is in progress. Your code was NOT run.')
+        setSnackbarSeverity(AlertSeverityType.Error)
+        setOpenSnackbar(true)
+        return
+      }
+      const fileRuntime = runTimeForPath(selectedFilePath, runTimes)
+      if (
+        !runTimes.includes(selectedRunTime) ||
+        (selectedFilePath && fileRuntime !== selectedRunTime) ||
+        (!selectedFilePath && selectedFolderPath)
+      ) {
+        setSnackbarMessage(
+          'This file cannot run in the selected runtime. Your code was NOT run.'
+        )
+        setSnackbarSeverity(AlertSeverityType.Error)
+        setOpenSnackbar(true)
+        return
+      }
+      if (retainOn) {
+        if (
+          (selectedRunTime !== RunTimeType.SAS &&
+            selectedRunTime !== RunTimeType.JS) ||
+          !retainedRuntimes[selectedRunTime]
+        ) {
+          setSnackbarMessage(
+            'Retained sessions are unavailable for this runtime. Your code was NOT run.'
+          )
+          setSnackbarSeverity(AlertSeverityType.Error)
+          setOpenSnackbar(true)
+          return
+        }
+        void retainedRun(code, selectedRunTime).then((ok) => {
+          if (!ok) {
+            setSnackbarMessage(
+              'Retained session could not be started (unavailable or not permitted). Your code was NOT run.'
+            )
+            setSnackbarSeverity(AlertSeverityType.Error)
+            setOpenSnackbar(true)
+            return
+          }
+          setTab('log')
+        })
+        return
+      }
+
+      runViaAxios(code)
+    },
+    [
+      retainOn,
+      selectedFilePath,
+      selectedFolderPath,
+      runTimes,
+      selectedRunTime,
+      retainedRuntimes,
+      retainedRun,
+      retained.isLogoutBlocked,
+      setTab,
+      runViaAxios,
+      setSnackbarMessage,
+      setSnackbarSeverity,
+      setOpenSnackbar
+    ]
+  )
+
+  const selectedRuntimeRef = useRef(selectedRunTime)
+  const supportsRetainedRuntime =
+    available &&
+    (selectedRunTime === RunTimeType.SAS ||
+      selectedRunTime === RunTimeType.JS) &&
+    retainedRuntimes[selectedRunTime]
+  useEffect(() => {
+    if (selectedRuntimeRef.current !== selectedRunTime) {
+      selectedRuntimeRef.current = selectedRunTime
+      terminate()
+    }
+    if (retainOn && !supportsRetainedRuntime) setRetainOn(false)
+  }, [
+    selectedRunTime,
+    terminate,
+    retainOn,
+    supportsRetainedRuntime,
+    setRetainOn
+  ])
+
   const handleChangeRunTime = (event: SelectChangeEvent) => {
-    setSelectedRunTime(event.target.value as RunTimeType)
+    const next = event.target.value as RunTimeType
+    if (next !== selectedRunTime) {
+      if (
+        retainOn &&
+        (!available ||
+          (next !== RunTimeType.SAS && next !== RunTimeType.JS) ||
+          !retainedRuntimes[next])
+      )
+        setRetainOn(false)
+      else terminate()
+    }
+    setSelectedRunTime(next)
   }
 
   const handleFilePathInput = (filePath: string) => {
@@ -906,18 +1042,23 @@ const useEditor = ({
     setRunTimes(Object.values(appContext.runTimes))
   }, [appContext.runTimes])
 
-  // The file in front of the user decides its run time, not a remembered selection and not
-  // whichever run time happens to arrive first: a host that offers `js,sas` would otherwise
-  // run a `.sas` file as JavaScript whenever the list refreshed after the file was opened.
-  // An extension the host does not offer falls back to its first run time, which is the
-  // priority `RUN_TIMES` documents.
+  // A supported program selects its own runtime; other files do not change it.
+  // The untitled editor remount must keep the provider's live runtime, rather
+  // than replacing it with the host default when its runtime list arrives.
+  const resumedUntitledRuntime = useRef(
+    !selectedFilePath ? retained.sessionRuntime : null
+  )
   useEffect(() => {
+    // A folder is not a program and must not select the host's default runtime.
+    if (selectedFolderPath && !selectedFilePath) return
+    if (selectedFilePath) resumedUntitledRuntime.current = null
+    if (!selectedFilePath && resumedUntitledRuntime.current) return
     applyRunTimeSelection(
       (runTime) => setSelectedRunTime(runTime as RunTimeType),
       selectedFilePath,
       runTimes
     )
-  }, [selectedFilePath, runTimes])
+  }, [selectedFilePath, selectedFolderPath, runTimes])
 
   useEffect(() => {
     const generation = fileGeneration.current
@@ -1011,7 +1152,12 @@ const useEditor = ({
       // A buffer with no file behind it is restored from local storage, and
       // that restored text is its baseline: the dot on the save icon means
       // edits made in this session, not the absence of a file on the drive.
-      const content = localStorage.getItem('fileContent') ?? ''
+      let content = ''
+      try {
+        content = localStorage.getItem('fileContent') ?? ''
+      } catch {
+        // Browser storage is optional.
+      }
       setPrevFileContent(content)
       setFileContent(content)
       setImageUrl('')
@@ -1033,12 +1179,6 @@ const useEditor = ({
 
     return () => URL.revokeObjectURL(imageUrl)
   }, [imageUrl])
-
-  useEffect(() => {
-    if (fileContent.length && !selectedFilePath) {
-      localStorage.setItem('fileContent', fileContent)
-    }
-  }, [fileContent, selectedFilePath])
 
   /**
    * Lints SAS code and marks the editor with the findings.
@@ -1145,8 +1285,20 @@ const useEditor = ({
     setReview,
     saveFile,
     setOpenFilePathInputModal,
-    setFileContent,
-    Snackbar
+    setFileContent: setEditorContent,
+    Snackbar,
+    // Retained-session state, exposed so editor.tsx can render the streamed
+    // text, the toggle, the live status and the End button.
+    retainOn,
+    setRetainOn,
+    available,
+    retainedRuntimes,
+    sessionActive,
+    logText,
+    printText,
+    weboutText,
+    endReason,
+    terminate
   }
 }
 

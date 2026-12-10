@@ -5,12 +5,76 @@ import {
   runCodeValidation,
   triggerCodeValidation
 } from '../../utils'
-import { CodeController } from '../../controllers/'
+import {
+  CodeController,
+  createManagedRetainedSession,
+  createRetainedSessionTicket,
+  deleteManagedRetainedSession,
+  listManagedRetainedSessions,
+  readManagedRetainedSessionOutput,
+  submitManagedRetainedSession
+} from '../../controllers/'
 import { sendRefusal } from '../refusal'
 
 const runRouter = express.Router()
 
 const controller = new CodeController()
+
+runRouter.get('/retained-session', async (_req, res) => {
+  res.json(await controller.getRetainedSessionCapability())
+})
+
+/**
+ * Mints a one-use ticket for the retained-session websocket.
+ *
+ * The `/code` mount's `authenticateAccessToken` guard has already resolved the
+ * caller; issuing the ticket then checks capability and the code/execute grant.
+ * The documented operation on CodeController states the same route, so the
+ * mounted-routes check finds it in the generated swagger document.
+ */
+runRouter.post('/retained-session', async (req, res) => {
+  const result = await createRetainedSessionTicket(req)
+  if (!result.ok) return res.status(result.status).send(result.message)
+  res.json({ ticket: result.ticket })
+})
+
+runRouter.get('/sessions', async (req, res) => {
+  const result = await listManagedRetainedSessions(req)
+  if (!result.ok) return res.status(result.status).send(result.message)
+  const { ok: _ok, ...payload } = result
+  res.json(payload)
+})
+
+runRouter.post('/sessions', async (req, res) => {
+  const result = await createManagedRetainedSession(req)
+  if (!result.ok) return res.status(result.status).send(result.message)
+  const { ok: _ok, ...payload } = result
+  res.status(201).json(payload)
+})
+
+runRouter.post('/sessions/:sessionId/run', async (req, res) => {
+  const result = await submitManagedRetainedSession(req, req.params.sessionId)
+  if (!result.ok) return res.status(result.status).send(result.message)
+  const { ok: _ok, ...payload } = result
+  res.status(202).json(payload)
+})
+
+runRouter.get('/sessions/:sessionId/output', async (req, res) => {
+  const result = await readManagedRetainedSessionOutput(
+    req,
+    req.params.sessionId
+  )
+  if (!result.ok) return res.status(result.status).send(result.message)
+  const { ok: _ok, ...payload } = result
+  res.json(payload)
+})
+
+runRouter.delete('/sessions/:sessionId', async (req, res) => {
+  const result = await deleteManagedRetainedSession(req, req.params.sessionId)
+  if (!result.ok) return res.status(result.status).send(result.message)
+  const { ok: _ok, ...payload } = result
+  res.json(payload)
+})
 
 /**
  * Answers numeric `code` responses directly and delegates other errors to the

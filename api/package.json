@@ -67,6 +67,7 @@
     "connect-mongo": "^6.0.0",
     "consola": "3.4.2",
     "content-type": "1.0.5",
+    "cookie": "0.7.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "csrf": "^3.1.0",
@@ -86,7 +87,8 @@
     "rotating-file-stream": "^3.2.10",
     "tsoa": "5.1.1",
     "unzipper": "^0.12.5",
-    "url": "^0.11.4"
+    "url": "^0.11.4",
+    "ws": "8.23.1"
   },
   "devDependencies": {
     "@types/adm-zip": "^0.5.8",
@@ -105,6 +107,7 @@
     "@types/semver": "^7.8.0",
     "@types/supertest": "^7.2.1",
     "@types/unzipper": "^0.10.11",
+    "@types/ws": "8.18.1",
     "@yao-pkg/pkg": "6.24.0",
     "axios": "^1.20.0",
     "jest": "^30.5.2",

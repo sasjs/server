@@ -5,6 +5,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
   ReactNode
 } from 'react'
 import axios from 'axios'
@@ -81,7 +82,7 @@ interface AppContextProps {
    * than re-deriving the rules and drifting from them.
    */
   isAuthorizedFor: (route: string) => boolean
-  logout?: () => void
+  logout?: () => Promise<boolean>
 }
 
 export const AppContext = createContext<AppContextProps>({
@@ -168,7 +169,17 @@ const hostReady = (): Promise<unknown> => {
 const AppContextProvider = (props: { children: ReactNode }) => {
   const { children } = props
   const [checkingSession, setCheckingSession] = useState(false)
-  const [loggedIn, setLoggedIn] = useState(false)
+  const [loggedIn, setLoggedInState] = useState(false)
+  // Invalidate the initial session response as soon as a newer auth action wins.
+  const sessionEpoch = useRef(0)
+  const setLoggedIn: Dispatch<SetStateAction<boolean>> = useCallback(
+    (value) => {
+      sessionEpoch.current++
+      setCheckingSession(false)
+      setLoggedInState(value)
+    },
+    []
+  )
   const [needsToUpdatePassword, setNeedsToUpdatePassword] = useState(false)
   const [userId, setUserId] = useState<string>()
   const [username, setUsername] = useState('')
@@ -192,6 +203,9 @@ const AppContextProvider = (props: { children: ReactNode }) => {
 
   useEffect(() => {
     setCheckingSession(true)
+    const epoch = sessionEpoch.current
+    let cancelled = false
+    const current = () => !cancelled && sessionEpoch.current === epoch
 
     /**
      * The signed-out state, plus the CSRF cookie the login POST is checked
@@ -199,8 +213,9 @@ const AppContextProvider = (props: { children: ReactNode }) => {
      * browser stores it, so nothing here has to read the page body.
      */
     const handleSignedOut = () => {
+      if (!current()) return
       setCheckingSession(false)
-      setLoggedIn(false)
+      setLoggedInState(false)
       setUserId(undefined)
       setUsername('')
       setDisplayName('')
@@ -221,6 +236,7 @@ const AppContextProvider = (props: { children: ReactNode }) => {
         .get('/SASjsApi/session')
         .then((res) => readSession(res.data))
         .then((session) => {
+          if (!current()) return
           // Anything that is not a session - a login page served by a proxy in
           // front of the app, an empty body - leaves the user signed out, so the
           // login screen (and with it the provider's sign-in button) is shown.
@@ -231,7 +247,7 @@ const AppContextProvider = (props: { children: ReactNode }) => {
           setUsername(session.username)
           setDisplayName(session.displayName)
           setIsAdmin(session.isAdmin)
-          setLoggedIn(true)
+          setLoggedInState(true)
           setNeedsToUpdatePassword(session.needsToUpdatePassword)
         })
         .catch(handleSignedOut)
@@ -240,8 +256,10 @@ const AppContextProvider = (props: { children: ReactNode }) => {
         .get('/SASjsApi/info')
         .then((res) => res.data)
         .then((data: any) => {
-          setMode(data.mode)
-          setRunTimes(data.runTimes)
+          if (data.mode === ModeType.Server || data.mode === ModeType.Desktop) {
+            setMode(data.mode)
+          }
+          setRunTimes(Array.isArray(data.runTimes) ? data.runTimes : [])
           setAuthProviders(data.authProviders ?? [])
           setOidcProviderName(data.oidcProviderName)
           setLocalLoginEnabled(data.localLoginEnabled !== false)
@@ -249,6 +267,9 @@ const AppContextProvider = (props: { children: ReactNode }) => {
         })
         .catch(() => {})
     })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   /**
@@ -284,27 +305,49 @@ const AppContextProvider = (props: { children: ReactNode }) => {
   }, [loggedIn, username])
 
   useEffect(() => {
+    let current = true
     if (!loggedIn) {
       setAuthorizedRoutes([])
       setAuthorizedRoutesLoaded(false)
-      return
+      return () => {
+        current = false
+      }
     }
 
+    setAuthorizedRoutes([])
     setAuthorizedRoutesLoaded(false)
 
     axios
       .get('/SASjsApi/info/myAuthorizedRoutes')
-      .then((res) => setAuthorizedRoutes(res.data?.paths ?? []))
-      .catch(() => setAuthorizedRoutes([]))
-      .finally(() => setAuthorizedRoutesLoaded(true))
-  }, [loggedIn])
+      .then((res) => {
+        if (current) setAuthorizedRoutes(res.data?.paths ?? [])
+      })
+      .catch(() => {
+        if (current) setAuthorizedRoutes([])
+      })
+      .finally(() => {
+        if (current) setAuthorizedRoutesLoaded(true)
+      })
+    return () => {
+      current = false
+    }
+  }, [loggedIn, userId, username])
 
-  const logout = useCallback(() => {
-    axios.get('/SASLogon/logout').then(() => {
-      setLoggedIn(false)
+  const logout = useCallback(async (): Promise<boolean> => {
+    const epoch = ++sessionEpoch.current
+    setCheckingSession(false)
+    try {
+      await axios.get('/SASLogon/logout')
+      if (sessionEpoch.current !== epoch) return false
+      setLoggedInState(false)
+      setUserId(undefined)
       setUsername('')
       setDisplayName('')
-    })
+      setIsAdmin(false)
+      return true
+    } catch {
+      return false
+    }
   }, [])
 
   return (

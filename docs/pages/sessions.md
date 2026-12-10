@@ -1,6 +1,6 @@
 # Sessions
 
-A session occurs in a session folder, and may be executed using either a SAS or a JS runtime.  The session folder will contain any uploaded files, as well as the program / script being executed (prepended with code to enable relevant variables, such as URL parameters).
+An ordinary request-based session occurs in a session folder, and may be executed using either a SAS or a JS runtime. The session folder contains any uploaded files and the program / script being executed (prepended with code to enable relevant variables, such as URL parameters). Studio also offers [retained SAS and JS sessions](studio.md#retained-sessions) on supported Unix servers; these use a separate live connection and lifecycle, not the request-based sessions described below.
 
 The program itself will write the output to `_webout`, setting the header properties in a file, the location of which is in the `sasjs_stpsrv_header_loc` variable.
 

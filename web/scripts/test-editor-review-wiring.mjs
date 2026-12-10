@@ -27,6 +27,8 @@ let displayChanges
 const reactHooks = {
   ...React,
   useEffect: () => {},
+  useLayoutEffect: () => {},
+  useRef: (current) => ({ current }),
   useState: () => [displayMode, (value) => displayChanges.push(value)]
 }
 const modules = {
@@ -66,6 +68,12 @@ const modules = {
     useSetting: () => [false, () => {}]
   },
   './internal/helper': { languageForFile: () => 'sas' },
+  './internal/runTime': {
+    runTimeForPath: (path, runtimes) => {
+      const extension = path.split('.').pop()
+      return runtimes.includes(extension) ? extension : ''
+    }
+  },
   './internal/languages': {
     registerSasCompletions() {},
     registerSasHover() {},

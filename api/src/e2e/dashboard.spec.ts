@@ -28,6 +28,7 @@ import {
   appStreamService,
   getFilesFolder,
   refreshAppStreamIndex,
+  RunTimeType,
   sysInitCompiledPath
 } from '../utils/'
 import { UserController } from '../controllers/'
@@ -96,6 +97,11 @@ describe('Home dashboard and Apps tab', () => {
     con = await mongoose.connect(mongoServer.getUri())
 
     await new UserController().createUser(user)
+
+    // Test mode skips the normal process runtime initialization. Match this
+    // suite's JS-only host rather than reporting no runtimes to the browser.
+    process.runTimes = [RunTimeType.JS]
+    process.nodeLoc = process.execPath
 
     server = (await app).listen(0)
     baseUrl = () => `http://localhost:${(server.address() as any).port}`
@@ -277,18 +283,36 @@ describe('Home dashboard and Apps tab', () => {
     await popup.close()
 
     // A file opened in Studio is recorded the same way; the Studio tab in the
-    // header is the path to it now.
+    // header is the path to it now. This host reports JS as its first runtime.
     await page.goto(`${baseUrl()}/studio`)
     await page.waitForSelector('text=STUDIO', { timeout: 30000 })
-    await page.waitForTimeout(3000)
+    const defaultPath = '/home/dashuser/program.js'
+    await page.waitForURL(
+      (url) => url.searchParams.get('filePath') === defaultPath,
+      {
+        timeout: 30000
+      }
+    )
+    // URL selection happens before the effect that records recent files.
+    await page.waitForFunction(
+      (expected) => {
+        const files = JSON.parse(
+          localStorage.getItem('sasjs-dashboard:files:dashuser') || '[]'
+        )
+        return files.some((file: { path: string }) => file.path === expected)
+      },
+      defaultPath,
+      { timeout: 30000 }
+    )
 
     await page.goto(`${baseUrl()}/`)
     await page.waitForSelector('text=Recently used apps', { timeout: 30000 })
 
     expect(await page.getByText('Dashdemo').count()).toBeGreaterThan(0)
-    expect(await page.getByText(/\/home\/dashuser\/program\.sas/).count()).toBe(
-      1
-    )
+    await page
+      .getByText(defaultPath, { exact: true })
+      .waitFor({ timeout: 30000 })
+    expect(await page.getByText(defaultPath, { exact: true }).count()).toBe(1)
 
     await page.screenshot({ path: path.join(screenshotDir, 'dashboard.png') })
 

@@ -11,7 +11,9 @@ import {
   Menu,
   MenuItem,
   IconButton,
-  Typography
+  Typography,
+  Snackbar,
+  Alert
 } from '@mui/material'
 import {
   DarkMode,
@@ -19,12 +21,14 @@ import {
   LightMode,
   Menu as MenuIcon,
   OpenInNew,
+  PowerSettingsNew,
   Settings
 } from '@mui/icons-material'
 
 import Username from './username'
 import Search from './search'
 import { AppContext } from '../context/appContext'
+import { useRetainedSession } from '../context/retainedSessionContext'
 import { STUDIO_ROUTE } from '../utils'
 import { oppositePreference } from '../utils/colorScheme'
 import { useColorMode } from '../utils/hooks'
@@ -50,6 +54,15 @@ const Header = (_props: any) => {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const appContext = useContext(AppContext)
+  const {
+    active: sessionActive,
+    sessionId,
+    sessionRuntime,
+    terminate,
+    beginLogout,
+    endLogout
+  } = useRetainedSession()
+  const [logoutError, setLogoutError] = useState(false)
   const [tabValue, setTabValue] = useState(tabFor(pathname))
 
   const [anchorElNav, setAnchorElNav] = React.useState<null | HTMLElement>(null)
@@ -91,10 +104,16 @@ const Header = (_props: any) => {
     setTabValue(value)
   }
 
-  const handleLogout = () => {
-    if (appContext.logout) {
-      handleCloseUserMenu()
-      appContext.logout()
+  const handleLogout = async () => {
+    if (!appContext.logout || !beginLogout()) return
+    handleCloseUserMenu()
+    setLogoutError(false)
+    let success = false
+    try {
+      success = await appContext.logout()
+    } finally {
+      endLogout(success)
+      if (!success) setLogoutError(true)
     }
   }
   return (
@@ -290,6 +309,20 @@ const Header = (_props: any) => {
           {/* Nothing to search from a screen the reader has not reached yet,
               and a field that cannot answer is one more thing between them and
               the sign-in form. */}
+          {(sessionActive || sessionRuntime !== null) && (
+            <IconButton
+              color="inherit"
+              onClick={terminate}
+              aria-label="Terminate session"
+              title={
+                sessionId
+                  ? `Terminate session (${sessionId.slice(0, 8)})`
+                  : 'Terminate session'
+              }
+            >
+              <PowerSettingsNew fontSize="small" />
+            </IconButton>
+          )}
           {appContext.loggedIn && <Search />}
           <Username
             username={appContext.displayName || appContext.username}
@@ -361,6 +394,15 @@ const Header = (_props: any) => {
           </Menu>
         </div>
       </Toolbar>
+      <Snackbar
+        open={logoutError}
+        autoHideDuration={6000}
+        onClose={() => setLogoutError(false)}
+      >
+        <Alert severity="error" onClose={() => setLogoutError(false)}>
+          Logout failed. You are still signed in; try again.
+        </Alert>
+      </Snackbar>
     </AppBar>
   )
 }

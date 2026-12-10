@@ -105,6 +105,20 @@ function fixture({ formats = true } = {}) {
     useStateWithCallback: useState,
     useCallback: (callback) => callback,
     useContext: () => ({ runTimes: {} }),
+    // Mirror the retained-session context's inactive default for save tests.
+    useRetainedSession: () => ({
+      available: false,
+      retainOn: false,
+      setRetainOn: () => {},
+      active: false,
+      logText: '',
+      printText: '',
+      weboutText: '',
+      endReason: null,
+      run: async () => false,
+      terminate: () => {},
+      ensureSession: async () => false
+    }),
     useEffect: (effect) => {
       effects.push(effect)
     },

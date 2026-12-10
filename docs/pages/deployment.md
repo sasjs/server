@@ -18,6 +18,20 @@ The recipes below assume the npm install (`npm install -g @sasjs/server`), so th
 
 Do not run it as root. The server refuses to start as root unless [`RUN_AS`](settings.md#run_as) is set to `root` deliberately.
 
+## Compatibility
+
+Server mode requires MongoDB 4.4 or later. Compatibility with the Azure Cosmos DB Mongo API has not been verified.
+
+Npm and source installs require Node.js 20.19.0 or later. The standalone executable bundles its own Node.js runtime; the separately configured JS execution runtime still uses `NODE_PATH`.
+
+## Reverse proxy
+
+[Studio retained SAS and JS sessions](studio.md#retained-sessions) use a WebSocket on supported Unix servers. Configure any reverse proxy in front of the server to pass the WebSocket `Upgrade` header; otherwise these sessions cannot connect. Retained JS executes arbitrary host code with the server process's privileges and is not a sandbox; enable it only for trusted users.
+
+For retained sessions behind a TLS-terminating proxy, set `TRUST_PROXY` to identify **only** the actual directly connected proxy addresses (for example `loopback` for a proxy on the same host). The backend relies on that trusted peer for the public origin; `API_SERVER_URL` may instead be an internal callback URL and need not equal the public URL. The proxy **must** validate the incoming `Host` against the deployment's allowed public hosts, reject unknown hosts, and overwrite (never append to or pass through client-supplied) `X-Forwarded-Host` and `X-Forwarded-Proto` for both HTTP requests and WebSocket upgrades. Send exactly one canonical host authority (lowercase, no default port, userinfo, path, whitespace or comma) and one lowercase `http` or `https` protocol. Network-isolate the backend so only the trusted proxy can connect; this includes restricting local access if `loopback` is trusted. A broad setting such as `true`, a hop count reachable directly, or a trusted proxy that accepts forged hosts or forwarded headers defeats the origin/DNS-rebinding protection. These requirements are not enforced by SASjs Server. Explicitly allowed cross-origin clients still require CORS enabled and their origins in `WHITELIST`.
+
+For direct connections, the listener's IP address (or `localhost` on loopback) is accepted by default, but another hostname is not automatically trusted even if it resolves to the listener: matching Host and Origin alone cannot distinguish DNS rebinding. Configure `API_SERVER_URL` to the exact public scheme, hostname and port if it is also appropriate for server callbacks. Alternatively explicitly enable CORS and list the trusted origin in `WHITELIST`; this also permits CORS requests from that origin. An unconfigured hostname is therefore incompatible with retained sessions; no hostname inference is safe here. Where the public origin and callback URL must differ without enabling CORS, a separate explicit retained-origin setting would be needed.
+
 ## The working directory matters
 
 `.env` is read from the working directory, and `sasjs_root` - SAS WORK, the drive, the package cache and the logs - is created there. Every recipe below sets a working directory, and it should be a location that persists across restarts rather than, say, a user's home directory on a machine that is rebuilt.
@@ -172,7 +186,7 @@ The first three are configuration, and the log names the setting. The last one i
 ## What a restart costs
 
 - Sessions live in the server's memory, so a restart drops every session, ready or running. There is no session store to recover from.
-- A session is destroyed about 15 minutes after it is created, and a running one gets ten more minutes. Its folder is removed at that point.
+- An ordinary session is destroyed about 15 minutes after it is created, and a running one gets ten more minutes. Its folder is removed at that point. Studio's [retained SAS and JS sessions](studio.md#retained-sessions) instead have a 30-minute inactivity limit and end when their connection closes.
 - SIGTERM and SIGINT drain in-flight HTTP requests for up to five seconds before the sockets are closed. A SAS process that is already running is a child of the server and is killed with it, so its log stops mid-program and the client sees the connection reset.
 - `.env` and the rest of the configuration are read at boot, so an edit takes effect on the next restart.
 

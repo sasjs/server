@@ -5,9 +5,7 @@
  * stayed empty, so a program could not reference its own folder), nothing to
  * save to without a modal, and nothing in the explorer - the file had no home.
  *
- * Every user now gets one stable home with a single default program in it:
- * `/home/<username>/program.sas`. One path per user means nothing accumulates
- * on the drive, `_program` is predictable, and a reload lands on the same file.
+ * Every user gets a stable default program named for the host runtime.
  *
  * The path is only ever CREATED, never written over: the drive refuses a second
  * POST for an existing file with 409 and the caller treats that as success, so
@@ -41,9 +39,9 @@ export const safeSegment = (value: string, fallback = 'anonymous'): string => {
 export const homeFolderFor = (username: string): string =>
   `${USER_HOME_ROOT}/${safeSegment(username)}`
 
-/** The default program in that home: `/home/<username>/program.sas`. */
-export const homeFilePathFor = (username: string): string =>
-  `${homeFolderFor(username)}/${DEFAULT_PROGRAM_NAME}`
+/** The default program in that home, named for the selected host runtime. */
+export const homeFilePathFor = (username: string, runtime = 'sas'): string =>
+  `${homeFolderFor(username)}/program.${['sas', 'js', 'py', 'r'].includes(runtime) ? runtime : 'sas'}`
 
 /** Whether a path is inside a user home, for a caller that cares. */
 export const isUserHomePath = (filePath: string): boolean =>

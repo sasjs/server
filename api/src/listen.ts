@@ -4,6 +4,7 @@ import { createServer as createHttpsServer } from 'https'
 
 import { getCertificates } from './utils/getCertificates'
 import { ListenerConfig } from './utils/resolveListeners'
+import { RetainedSessionSockets } from './retainedSessions'
 
 /** How long in-flight requests get to finish before their sockets are dropped. */
 const SHUTDOWN_CEILING_MS = 5000
@@ -12,7 +13,7 @@ export interface RunningListeners {
   servers: Server[]
   /** What to log, e.g. `https on *:443, http on 127.0.0.1:5000`. */
   description: string
-  /** Stops accepting connections and drops the ones already open. */
+  /** Stops accepting connections, drains retained sessions and closes HTTP. */
   close: () => Promise<void>
 }
 
@@ -34,6 +35,7 @@ export const listen = async (
 ): Promise<RunningListeners> => {
   const servers: Server[] = []
   const listening: string[] = []
+  let retainedSockets: RetainedSessionSockets | undefined
 
   const bind = (
     server: Server,
@@ -60,12 +62,14 @@ export const listen = async (
     })
 
   /**
-   * Stops accepting connections, lets the requests already in flight finish, and
-   * resolves when every listener has closed - or after a short ceiling, so a
-   * client that holds a request open cannot keep the process alive past an
-   * orchestrator's kill timeout.
+   * Stop listeners synchronously before yielding, so a keep-alive connection
+   * cannot upgrade into a new retained session during shutdown. Drain retained
+   * children alongside HTTP requests; only HTTP is subject to the ceiling.
    */
-  const close = async () => {
+  let closing: Promise<void> | undefined
+  const close = (): Promise<void> => {
+    if (closing) return closing
+
     const closed = servers.map(
       (server) =>
         new Promise<void>((resolve) => {
@@ -73,20 +77,33 @@ export const listen = async (
           server.closeIdleConnections?.()
         })
     )
+    // drain() must mark the socket manager as stopping before its first await.
+    const retained = retainedSockets?.drain() ?? Promise.resolve()
 
+    // Start the HTTP ceiling independently of retained teardown.
     let timer: NodeJS.Timeout | undefined
-
     const ceiling = new Promise<void>((resolve) => {
       timer = setTimeout(() => {
-        // whatever is still open now is not going to finish in time: drop it
         servers.forEach((server) => server.closeAllConnections?.())
         resolve()
       }, SHUTDOWN_CEILING_MS)
     })
-
-    await Promise.race([Promise.all(closed), ceiling])
-
-    if (timer) clearTimeout(timer)
+    const retainedResult = retained.then(
+      () => undefined,
+      (error: unknown) => ({ error })
+    )
+    const httpClosed = Promise.race([Promise.all(closed), ceiling]).finally(
+      () => {
+        if (timer) clearTimeout(timer)
+      }
+    )
+    closing = (async () => {
+      // Wait for HTTP even when retained teardown rejects, so callers can still
+      // drain regular sessions started by in-flight requests.
+      const [, result] = await Promise.all([httpClosed, retainedResult])
+      if (result) throw result.error
+    })()
+    return closing
   }
 
   try {
@@ -128,5 +145,15 @@ export const listen = async (
     throw error
   }
 
-  return { servers, description: listening.join(', '), close }
+  // The upgrade handler has to sit on every listener that was actually bound,
+  // so a retained session reaches the same server whether the client used the
+  // plain or the TLS port. Built after the binds, so a failed listener cannot
+  // leave a manager behind.
+  retainedSockets = new RetainedSessionSockets(servers)
+
+  return {
+    servers,
+    description: listening.join(', '),
+    close
+  }
 }
