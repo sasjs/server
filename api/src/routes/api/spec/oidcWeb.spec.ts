@@ -7,6 +7,7 @@ import appPromise from '../../../app'
 import User from '../../../model/User'
 import Group from '../../../model/Group'
 import {
+  AuthProviderType,
   OIDCClient,
   SASJS_ADMINS_GROUP,
   SASJS_USERS_GROUP
@@ -731,7 +732,7 @@ describe('OIDC web routes', () => {
         displayName: 'Disabled',
         username: 'disableduser',
         password: 'x',
-        authProvider: 'oidc',
+        authProvider: AuthProviderType.OIDC,
         authProviderId: 'disabled-sub',
         isActive: false
       })

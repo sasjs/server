@@ -9,8 +9,9 @@
  */
 import { chdir } from 'process'
 import { mkdirSync, writeFileSync } from 'fs'
-import { tmpdir } from 'os'
+import os, { tmpdir } from 'os'
 import { join } from 'path'
+import mongoose from 'mongoose'
 import { NOTES, NOTES_NAME, PROGRAM, PROGRAM_NAME } from './fixture'
 
 const root = join(tmpdir(), 'sasjs-studio-e2e')
@@ -27,3 +28,11 @@ process.env.DRIVE_LOCATION = driveLocation
 process.env.MODE = 'server'
 process.env.RUN_TIMES = 'js'
 process.env.NODE_PATH = process.execPath
+
+// See src/setupEnv.ts: supply `os` to MongoDB Node driver >= 7.6 under Jest CJS.
+const originalConnect = mongoose.connect.bind(mongoose)
+mongoose.connect = ((uri: string, options?: mongoose.ConnectOptions) =>
+  originalConnect(uri, {
+    ...options,
+    runtimeAdapters: { os, ...(options as any)?.runtimeAdapters }
+  } as mongoose.ConnectOptions)) as typeof mongoose.connect

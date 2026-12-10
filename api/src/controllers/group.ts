@@ -27,6 +27,13 @@ export interface GroupDetailsResponse extends GroupResponse {
   users: UserResponse[]
 }
 
+export interface DeleteResult {
+  /** Indicates whether this write result was acknowledged. If not, then all other members of this result will be undefined. */
+  acknowledged: boolean
+  /** The number of documents that were deleted */
+  deletedCount: number
+}
+
 interface GetGroupBy {
   _id?: string
   /** A pattern when the question is "the group with this label" - see groupNamePattern. */
@@ -197,7 +204,7 @@ export class GroupController {
   @Response(401, 'Admin account required')
   @Response(404, 'Group not found.')
   @Delete('{uid}')
-  public async deleteGroup(@Path() uid: string) {
+  public async deleteGroup(@Path() uid: string): Promise<DeleteResult> {
     const group = await Group.findOne({ _id: uid })
     if (!group)
       throw {
