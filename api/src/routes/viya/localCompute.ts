@@ -25,8 +25,7 @@ type LocalComputeRun = {
   jobConditionCode?: number
 }
 
-/** Local Compute accepts only the exact definition token of a registered twin.
- * Never interpret the code submitted by the caller. */
+/** Local Compute runs registered JS twins or returns synthetic responses; it never executes submitted SAS. */
 export const executeLocalCompute = async (
   req: Request,
   program: string | string[],
@@ -34,7 +33,6 @@ export const executeLocalCompute = async (
 ): Promise<LocalComputeRun> => {
   const vars = variables ?? {}
   const selector = vars._program
-  const target = typeof selector === 'string' ? registry()[selector] : undefined
   const code =
     Array.isArray(program) && program.every((line) => typeof line === 'string')
       ? program.join('\n')
@@ -130,8 +128,26 @@ export const executeLocalCompute = async (
     }
     throw new Error('Unregistered local script mock.')
   }
-  let matches = code === localComputeCode(selector as string)
-  if (target && !matches && typeof selector === 'string') {
+  // A first-line SAS comment selects an existing trusted registry entry. The
+  // submitted SAS is never executed; _program remains ordinary request data.
+  const header = /^ *\/\* SASJS_MOCK: ([^\r\n]*?) \*\/(?:\r?\n|$)/.exec(code)
+  const useHeader =
+    header &&
+    process.env.MODE === 'desktop' &&
+    process.runTimes.length === 1 &&
+    process.runTimes[0] === RunTimeType.JS &&
+    ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(
+      req.socket?.remoteAddress ?? ''
+    )
+  const selected = useHeader ? header[1] : selector
+  const jobs = registry()
+  const target =
+    typeof selected === 'string' &&
+    Object.prototype.hasOwnProperty.call(jobs, selected)
+      ? jobs[selected]
+      : undefined
+  let matches = !!useHeader || code === localComputeCode(selector as string)
+  if (!useHeader && target && !matches && typeof selector === 'string') {
     // The adapter submits persisted code normalized from CRLF into lines.
     const definition = await persistedDefinition(req, selector)
     matches =
@@ -157,6 +173,19 @@ export const executeLocalCompute = async (
   } finally {
     await file.close()
   }
+  // Only an explicit first-line directive in the authorized JS twin can
+  // provide a synthetic Compute outcome; never infer it from log or input.
+  const directive =
+    /^\/\/ SASJS_MOCK_OUTCOME: (completed|warning|error|failed)(?: ([0-9]+))?\r?$/.exec(
+      twin.split('\n', 1)[0]
+    )
+  const condition =
+    directive?.[2] === undefined ? undefined : Number(directive[2])
+  if (
+    condition !== undefined &&
+    (!Number.isSafeInteger(condition) || condition > 2147483647)
+  )
+    throw new Error('Invalid local JS mock condition code.')
   const parts = takeUploads(vars)
   const pre = getPreProgramVariables(req)
   const session = await claimSession(pre.username)
@@ -196,7 +225,12 @@ export const executeLocalCompute = async (
     })
     const log = `JS mock (not SAS)\n${output.log}`
     if (output.failureReason) return { log, state: 'failed' as const }
-    return { webout: output.result.toString(), log }
+    return {
+      webout: output.result.toString(),
+      log,
+      ...(directive ? { state: directive[1] as LocalComputeRun['state'] } : {}),
+      ...(condition === undefined ? {} : { jobConditionCode: condition })
+    }
   } catch (error) {
     session.state = SessionState.failed
     throw error

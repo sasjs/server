@@ -35,7 +35,8 @@ import {
   mergeTierPostVariables,
   tierProgramRequest,
   viyaWebJobRequest,
-  viyaWebDefinition
+  viyaWebDefinition,
+  viyaWebTask
 } from '../utils/tierPostVariables'
 
 /**
@@ -156,6 +157,8 @@ export class STPController {
     }
     const registered = (request as any)[viyaWebDefinition]
     if (registered) vars._program = registered.selector
+    const task = (request as any)[viyaWebTask]
+    if (task) vars._program = task.selector
     const filesNamesMap = request.files?.length
       ? makeFilesNamesMap(request.files as MulterFile[])
       : null
@@ -211,7 +214,9 @@ const execute = async (
     // the debug page: asked for by level, or by a keyword list naming the log
     const viyaDebug =
       Boolean((req as any)[viyaWebJobRequest]) &&
-      (vars._debug === 131 || viyaDebugWantsLog(vars._debug))
+      (vars._debug === 131 ||
+        ((req as any)[viyaWebTask] && vars._debug === 128) ||
+        viyaDebugWantsLog(vars._debug))
     const { result, httpHeaders, log, failureReason } =
       await new ExecutionController().executeFile({
         programPath: codePath,
@@ -223,8 +228,12 @@ const execute = async (
         session: req.sasjsSession
       })
 
+    // Keep the legacy STP failure response, but do not report a crashed
+    // registered task as successful when debug output was not requested.
+    if (failureReason && (viyaDebug || (req as any)[viyaWebTask]))
+      throw new Error('Local JS program failed.')
+
     if (viyaDebug) {
-      if (failureReason) throw new Error('Local JS program failed.')
       const id = saveDebugWebout(result.toString())
       if (!id) throw new Error('Debug output exceeds the local mock limit.')
       req.res?.type('html')

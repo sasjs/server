@@ -106,8 +106,14 @@ const runCli = (args: string[], options: { cwd: string; home: string }) =>
     child.on('close', (code) => resolve({ code, output }))
   })
 
-/** The single context advertised by the Viya mock, not the adapter default. */
+/** The original context advertised by the Viya mock, not the adapter default. */
 const mockContext = 'SASjs Mock context'
+const cliContext = 'sasjs cli compute context'
+const reusableContext = 'Compute Reusable'
+// Published context IDs remain stable when another context is added.
+const originalContextId = '4d31eb83-6f67-4501-aa9f-5a7b797b2399'
+const cliContextId = '26346334-d5c9-4bae-a3f2-c2fc5266b956'
+const reusableContextId = 'd46db4f1-7a28-4f13-ab4b-aa292e9e782b'
 
 /** The public client the CLI signs in with, and the account a caller uses. */
 const clientId = 'sas.cli'
@@ -146,6 +152,7 @@ describe('a Viya client against the emulated estate', () => {
   let root: string
   let client: SASViyaApiClient
   let tokens: TokenPair
+  const sessionRequests: { path: string; status: number }[] = []
 
   const userController = new UserController()
   const permissionController = new PermissionController()
@@ -250,6 +257,18 @@ describe('a Viya client against the emulated estate', () => {
     }
 
     server = express()
+
+    server.use((req, res, next) => {
+      if (
+        req.method === 'POST' &&
+        /^\/compute\/contexts\/[^/]+\/sessions$/.test(req.path)
+      ) {
+        const entry = { path: req.path, status: 0 }
+        sessionRequests.push(entry)
+        res.once('finish', () => (entry.status = res.statusCode))
+      }
+      next()
+    })
 
     // the parsers the server installs, from the server's own module: a harness
     // without them answers "a folder name is required" to a request that carries
@@ -374,16 +393,28 @@ describe('a Viya client against the emulated estate', () => {
     expect(me.id).toBeTruthy()
   })
 
-  it('lists and selects the named mock compute context', async () => {
+  it('lists and selects all named mock compute contexts', async () => {
     const contexts = await client.getComputeContexts(tokens.access_token)
 
-    expect(contexts.map((context) => context.name)).toEqual([mockContext])
-    const selected = await client.getComputeContextByName(
+    expect(contexts.map((context) => context.name)).toEqual([
       mockContext,
-      tokens.access_token
-    )
-    expect(selected.id).toBe(contexts[0].id)
-    expect(selected.name).toBe(mockContext)
+      cliContext,
+      reusableContext
+    ])
+    expect(contexts.map((context) => context.id)).toEqual([
+      originalContextId,
+      cliContextId,
+      reusableContextId
+    ])
+    expect(new Set(contexts.map((context) => context.id)).size).toBe(3)
+    for (const context of contexts) {
+      const selected = await client.getComputeContextByName(
+        context.name,
+        tokens.access_token
+      )
+      expect(selected.id).toBe(context.id)
+      expect(selected.name).toBe(context.name)
+    }
     await expect(
       client.getComputeContextByName(
         'SAS Job Execution compute context',
@@ -392,59 +423,65 @@ describe('a Viya client against the emulated estate', () => {
     ).rejects.toThrow('was not found')
   })
 
-  it('drives the estate through the client the server builds', async () => {
-    // The estate client never constructs SASViyaApiClient: it asks this module
-    // for the wrapper SASjs builds from VIYA_URL and VIYA_CONTEXT, then reads the
-    // compute client off it (src/controllers/internal/viyaClient.ts). Every other
-    // case here builds its own client, so a change to what the server passes -
-    // the server URL, the context name, the server type, the options handed to
-    // SASjs - would leave them all green and break the server. This case takes
-    // that module's client instead and asks the estate a question needing no
-    // engine, so it runs wherever the rest of this run does.
-    const saved = {
-      url: process.env.VIYA_URL,
-      context: process.env.VIYA_CONTEXT
-    }
+  it.each([
+    [mockContext, mockContext, originalContextId],
+    [undefined, reusableContext, reusableContextId]
+  ])(
+    'drives the estate through the server client with VIYA_CONTEXT %s',
+    async (configuredContext, expectedContext, expectedId) => {
+      // The estate client never constructs SASViyaApiClient: it asks this module
+      // for the wrapper SASjs builds from VIYA_URL and VIYA_CONTEXT, then reads the
+      // compute client off it (src/controllers/internal/viyaClient.ts). Every other
+      // case here builds its own client, so a change to what the server passes -
+      // the server URL, the context name, the server type, the options handed to
+      // SASjs - would leave them all green and break the server. This case takes
+      // that module's client instead and asks the estate a question needing no
+      // engine, so it runs wherever the rest of this run does.
+      const saved = {
+        url: process.env.VIYA_URL,
+        context: process.env.VIYA_CONTEXT
+      }
 
-    process.env.VIYA_URL = origin
-    process.env.VIYA_CONTEXT = mockContext
+      process.env.VIYA_URL = origin
+      if (configuredContext === undefined) delete process.env.VIYA_CONTEXT
+      else process.env.VIYA_CONTEXT = configuredContext
 
-    // the client is cached for the process, so this case builds a fresh one from
-    // its own env rather than accepting whatever an earlier caller left behind
-    resetViyaClient()
-
-    try {
-      const built = (getViyaClient() as any)
-        .sasViyaApiClient as SASViyaApiClient
-
-      expect(built).toBeInstanceOf(SASViyaApiClient)
-
-      // the context the wrapper handed over is the one this module resolved, not
-      // one the case chose: a change to getViyaContext() or to the config it
-      // passes fails here
-      expect((built as any).contextName).toBe(process.env.VIYA_CONTEXT)
-
-      const contexts = await built.getComputeContexts(tokens.access_token)
-      const selected = await built.getComputeContextByName(
-        process.env.VIYA_CONTEXT,
-        tokens.access_token
-      )
-
-      expect(selected.name).toBe(mockContext)
-      expect(selected.id).toBe(contexts[0].id)
-    } finally {
-      if (saved.url === undefined) delete process.env.VIYA_URL
-      else process.env.VIYA_URL = saved.url
-
-      if (saved.context === undefined) delete process.env.VIYA_CONTEXT
-      else process.env.VIYA_CONTEXT = saved.context
-
-      // and the client built from this case's env goes with the env: it is
-      // cached for the process, so leaving it would hand this run's socket to
-      // whatever reads the estate client next
+      // the client is cached for the process, so this case builds a fresh one from
+      // its own env rather than accepting whatever an earlier caller left behind
       resetViyaClient()
+
+      try {
+        const built = (getViyaClient() as any)
+          .sasViyaApiClient as SASViyaApiClient
+
+        expect(built).toBeInstanceOf(SASViyaApiClient)
+
+        // the context the wrapper handed over is the one this module resolved, not
+        // one the case chose: a change to getViyaContext() or to the config it
+        // passes fails here
+        expect((built as any).contextName).toBe(expectedContext)
+
+        const selected = await built.getComputeContextByName(
+          expectedContext,
+          tokens.access_token
+        )
+
+        expect(selected.name).toBe(expectedContext)
+        expect(selected.id).toBe(expectedId)
+      } finally {
+        if (saved.url === undefined) delete process.env.VIYA_URL
+        else process.env.VIYA_URL = saved.url
+
+        if (saved.context === undefined) delete process.env.VIYA_CONTEXT
+        else process.env.VIYA_CONTEXT = saved.context
+
+        // and the client built from this case's env goes with the env: it is
+        // cached for the process, so leaving it would hand this run's socket to
+        // whatever reads the estate client next
+        resetViyaClient()
+      }
     }
-  })
+  )
 
   it('opens two sessions the client accepts as live', async () => {
     // the client ages a session from `creationTimeStamp` against
@@ -456,6 +493,36 @@ describe('a Viya client against the emulated estate', () => {
     expect(first.id).toBeTruthy()
     expect(second.id).toBeTruthy()
     expect(second.id).not.toBe(first.id)
+  })
+
+  it.each([
+    [cliContext, cliContextId],
+    [reusableContext, reusableContextId]
+  ])('opens an authenticated session in %s', async (contextName, contextId) => {
+    const selected = await client.getComputeContextByName(
+      contextName,
+      tokens.access_token
+    )
+    expect(selected.id).toBe(contextId)
+    sessionRequests.length = 0
+    const session = await client.createSession(contextName, tokens.access_token)
+    try {
+      expect(session.id).toBeTruthy()
+      expect(sessionRequests).toEqual([
+        { path: `/compute/contexts/${contextId}/sessions`, status: 201 }
+      ])
+      const state = await read(`/compute/sessions/${session.id}/state`)
+      expect(state.status).toBe(200)
+      expect(await state.json()).toBe('idle')
+      const refused = await read(`/compute/sessions/${session.id}/state`, '')
+      expect(refused.status).toBe(401)
+    } finally {
+      const deleted = await fetch(`${origin}/compute/sessions/${session.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${tokens.access_token}` }
+      })
+      expect(deleted.status).toBe(204)
+    }
   })
 
   it('creates a folder at the root, and a child inside it', async () => {

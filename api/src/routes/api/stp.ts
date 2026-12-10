@@ -7,7 +7,7 @@ import {
 import { viyaWebDebugRefused } from '../viya/viyaDebug'
 import { STPController } from '../../controllers/'
 import { FileUploadController } from '../../controllers/internal'
-import { viyaWebJobRequest } from '../../utils/tierPostVariables'
+import { viyaWebJobRequest, viyaWebTask } from '../../utils/tierPostVariables'
 import { SessionState } from '../../types'
 import { unlink } from 'fs/promises'
 
@@ -81,7 +81,9 @@ stpRouter.post(
               '_form',
               '_prompts'
             ].includes(name.toLowerCase()) ||
-            (name.toLowerCase() === '_debug' && viyaWebDebugRefused(value)) ||
+            (name.toLowerCase() === '_debug' &&
+              !((req as any)[viyaWebTask] && value === '128') &&
+              viyaWebDebugRefused(value)) ||
             (name.toLowerCase() === '_action' && value !== 'execute')
         )
       ) {
