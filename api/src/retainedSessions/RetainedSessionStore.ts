@@ -32,6 +32,16 @@ export interface RetainedSessionTruncated {
   out: boolean
 }
 
+export interface RetainedSessionSummary {
+  sessionId: string
+  runtime: RetainedRuntime
+  state: RetainedSessionState
+}
+
+export interface RetainedSessionList {
+  sessions: RetainedSessionSummary[]
+}
+
 export interface RetainedSessionCreated {
   sessionId: string
   runtime: RetainedRuntime
@@ -60,6 +70,10 @@ export interface RetainedSessionDeleted {
   sessionId: string
   state: 'ended'
   endReason: EndReason
+}
+
+export interface RetainedSessionTerminateResult extends RetainedSessionDeleted {
+  teardownError?: unknown
 }
 
 export type StoreResult<T> =
@@ -116,6 +130,8 @@ interface SessionRecord {
   state: RetainedSessionState
   endReason: EndReason | undefined
   exitCode: number | undefined
+  teardownError: unknown
+  endedNotified: boolean
   session: RetainedProcess
   log: StreamBuffer
   print: StreamBuffer
@@ -132,16 +148,18 @@ export interface RetainedSessionStoreOptions {
   createProcess?: (runtime: RetainedRuntime) => RetainedProcess
 }
 
+const ownerKey = (user: RequestUser | undefined): string => user?.userId ?? ''
+
 /**
- * UUID-keyed registry wrapping RetainedSession and RetainedJavaScriptSession.
+ * Unified UUID-keyed registry owning every retained SAS and JavaScript session.
  *
- * Collects log, listing, and webout output in bounded append-only buffers so
- * REST callers, CLI tools, or emulation layers can submit code and pull updates
- * on demand, while also allowing live subscribers to receive frames as they
- * arrive.
+ * Both Studio WebSocket connections and HTTP REST callers operate on sessions
+ * stored here, sharing one process lifecycle, bounded per-stream output
+ * buffers, global session cap, and shutdown drain.
  */
 export class RetainedSessionStore {
   private records = new Map<string, SessionRecord>()
+  private endedOrder: string[] = []
   private pending = new Set<Promise<void>>()
   private stopping = false
   private draining: Promise<void> | undefined
@@ -164,6 +182,14 @@ export class RetainedSessionStore {
           : new RetainedSession())
   }
 
+  isStopping(): boolean {
+    return this.stopping
+  }
+
+  isFull(): boolean {
+    return this.liveCount() >= this.maxSessions
+  }
+
   private liveCount(): number {
     let count = 0
     this.records.forEach((record) => {
@@ -178,15 +204,41 @@ export class RetainedSessionStore {
   ): SessionRecord | undefined {
     if (!UUID_RE.test(sessionId)) return undefined
     const record = this.records.get(sessionId)
-    if (!record || record.ownerId !== user.userId) return undefined
+    if (!record || record.ownerId !== ownerKey(user)) return undefined
     return record
+  }
+
+  private removeRecord(id: string) {
+    const record = this.records.get(id)
+    if (!record) return
+    if (record.retentionTimer) {
+      clearTimeout(record.retentionTimer)
+      record.retentionTimer = undefined
+    }
+    this.records.delete(id)
+    const idx = this.endedOrder.indexOf(id)
+    if (idx !== -1) this.endedOrder.splice(idx, 1)
+  }
+
+  private notifySubscribers(record: SessionRecord, frame: RetainedFrame) {
+    record.subscribers.forEach((listener) => {
+      try {
+        listener(frame)
+      } catch {
+        /* isolate subscriber errors */
+      }
+    })
   }
 
   private scheduleRetention(record: SessionRecord) {
     if (record.retentionTimer || this.stopping) return
+    if (!this.endedOrder.includes(record.id)) this.endedOrder.push(record.id)
+    while (this.endedOrder.length > this.maxSessions) {
+      const oldest = this.endedOrder.shift()
+      if (oldest && oldest !== record.id) this.removeRecord(oldest)
+    }
     record.retentionTimer = setTimeout(() => {
-      record.retentionTimer = undefined
-      this.records.delete(record.id)
+      this.removeRecord(record.id)
     }, this.endedRetentionMs)
     record.retentionTimer.unref?.()
   }
@@ -201,6 +253,14 @@ export class RetainedSessionStore {
       record.endReason = reason
     if (exitCode !== undefined && record.exitCode === undefined)
       record.exitCode = exitCode
+    if (!record.endedNotified && record.subscribers.size) {
+      record.endedNotified = true
+      this.notifySubscribers(record, {
+        type: 'ended',
+        reason: record.endReason ?? 'closed',
+        ...(record.exitCode !== undefined ? { exitCode: record.exitCode } : {})
+      })
+    }
     record.subscribers.clear()
     this.scheduleRetention(record)
   }
@@ -212,7 +272,8 @@ export class RetainedSessionStore {
     if (record.ending) return record.ending
     const ending = Promise.resolve()
       .then(() => record.session.finish(reason))
-      .catch(() => {
+      .catch((error) => {
+        record.teardownError = error
         this.teardownFailed = true
       })
       .finally(() => {
@@ -222,6 +283,30 @@ export class RetainedSessionStore {
     record.ending = ending
     this.pending.add(ending)
     return ending
+  }
+
+  list(user: RequestUser): RetainedSessionSummary[] {
+    const owner = ownerKey(user)
+    const sessions: RetainedSessionSummary[] = []
+    this.records.forEach((record) => {
+      if (record.ownerId === owner) {
+        sessions.push({
+          sessionId: record.id,
+          runtime: record.runtime,
+          state: record.state
+        })
+      }
+    })
+    return sessions
+  }
+
+  hasLive(
+    sessionId: string,
+    user: RequestUser
+  ): { runtime: RetainedRuntime } | undefined {
+    const record = this.lookup(sessionId, user)
+    if (!record || record.state !== 'live' || record.ending) return undefined
+    return { runtime: record.runtime }
   }
 
   create(input: {
@@ -245,15 +330,18 @@ export class RetainedSessionStore {
       }
     }
 
+    const runtime: RetainedRuntime = input.runtime === 'js' ? 'js' : 'sas'
     const id = randomUUID()
-    const session = this.createProcess(input.runtime)
+    const session = this.createProcess(runtime)
     const record: SessionRecord = {
       id,
-      runtime: input.runtime,
-      ownerId: input.user.userId,
+      runtime,
+      ownerId: ownerKey(input.user),
       state: 'live',
       endReason: undefined,
       exitCode: undefined,
+      teardownError: undefined,
+      endedNotified: false,
       session,
       log: new StreamBuffer(this.maxStreamChars),
       print: new StreamBuffer(this.maxStreamChars),
@@ -270,16 +358,14 @@ export class RetainedSessionStore {
           record.print.append(frame.text)
         else if (frame.type === 'out' && frame.text)
           record.out.append(frame.text)
-        else if (frame.type === 'ended')
+        else if (frame.type === 'ended') {
+          record.endedNotified = true
+          this.notifySubscribers(record, frame)
           this.markEnded(record, frame.reason, frame.exitCode)
+          return true
+        }
 
-        record.subscribers.forEach((listener) => {
-          try {
-            listener(frame)
-          } catch {
-            /* isolate subscriber errors */
-          }
-        })
+        this.notifySubscribers(record, frame)
         return true
       },
       close: () => {
@@ -290,7 +376,7 @@ export class RetainedSessionStore {
     const ticket: RetainedTicket = {
       user: input.user,
       origin: '',
-      runtime: input.runtime,
+      runtime,
       preProgramVariables: input.preProgramVariables,
       userAutoExec: input.userAutoExec,
       expiresAt: Number.POSITIVE_INFINITY
@@ -302,10 +388,10 @@ export class RetainedSessionStore {
         void this.finishRecord(record, record.session.reason ?? 'closed')
       })
       .catch(() => {
-        void this.finishRecord(record, 'exited')
+        void this.finishRecord(record, 'closed')
       })
 
-    return { ok: true, sessionId: id, runtime: input.runtime, state: 'live' }
+    return { ok: true, sessionId: id, runtime, state: 'live' }
   }
 
   submit(
@@ -365,10 +451,23 @@ export class RetainedSessionStore {
   subscribe(
     sessionId: string,
     user: RequestUser,
-    listener: (frame: RetainedFrame) => void
+    listener: (frame: RetainedFrame) => void,
+    options: { replay?: boolean } = {}
   ): (() => void) | undefined {
     const record = this.lookup(sessionId, user)
     if (!record || record.state !== 'live') return undefined
+    if (options.replay) {
+      const log = record.log.read(0).text
+      const print = record.print.read(0).text
+      const out = record.out.read(0).text
+      try {
+        if (log) listener({ type: 'log', text: log })
+        if (print) listener({ type: 'print', text: print })
+        if (out) listener({ type: 'out', text: out })
+      } catch {
+        /* isolate subscriber errors */
+      }
+    }
     record.subscribers.add(listener)
     return () => {
       record.subscribers.delete(listener)
@@ -377,23 +476,23 @@ export class RetainedSessionStore {
 
   async terminate(
     sessionId: string,
-    user: RequestUser
-  ): Promise<StoreResult<RetainedSessionDeleted>> {
+    user: RequestUser,
+    reason: EndReason = 'closed'
+  ): Promise<StoreResult<RetainedSessionTerminateResult>> {
     const record = this.lookup(sessionId, user)
     if (!record) {
       return { ok: false, status: 404, message: 'Retained session not found.' }
     }
-    if (record.retentionTimer) {
-      clearTimeout(record.retentionTimer)
-      record.retentionTimer = undefined
-    }
-    await this.finishRecord(record, 'closed')
-    this.records.delete(record.id)
+    await this.finishRecord(record, reason)
+    this.removeRecord(record.id)
     return {
       ok: true,
       sessionId: record.id,
       state: 'ended',
-      endReason: record.endReason ?? 'closed'
+      endReason: record.endReason ?? reason,
+      ...(record.teardownError !== undefined
+        ? { teardownError: record.teardownError }
+        : {})
     }
   }
 
@@ -413,6 +512,7 @@ export class RetainedSessionStore {
     this.draining = (async () => {
       while (this.pending.size) await Promise.all(Array.from(this.pending))
       this.records.clear()
+      this.endedOrder = []
       if (this.teardownFailed)
         throw new Error('Retained session teardown failed')
     })()

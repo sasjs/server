@@ -36,6 +36,7 @@ import {
 import {
   RetainedSessionCreated,
   RetainedSessionDeleted,
+  RetainedSessionList,
   RetainedSessionOutput,
   RetainedSessionRunAccepted,
   retainedSessionStore,
@@ -52,8 +53,10 @@ export interface RetainedSessionTicketResponse {
 }
 
 export interface RetainedSessionTicketPayload {
-  /** Runtime to retain. Defaults to SAS if omitted. */
+  /** Runtime to retain when starting a fresh session. Defaults to SAS if omitted. */
   runtime?: 'sas' | 'js'
+  /** Existing live session UUID to attach the websocket stream to instead of creating a new session. */
+  sessionId?: string
 }
 
 export interface RetainedSessionCapabilityResponse {
@@ -368,6 +371,25 @@ export class CodeController {
   }
 
   /**
+   * Lists the caller's retained SAS and JavaScript sessions held in the
+   * unified session manager, including sessions created from Studio or over
+   * the REST API.
+   *
+   * @summary List retained sessions
+   */
+  @Security('bearerAuth')
+  @Response(401, 'Unauthorized')
+  @Response(403, 'You are not permitted to run code on this server.')
+  @Get('/sessions')
+  public async listRetainedSessions(
+    @Request() request: express.Request
+  ): Promise<RetainedSessionList> {
+    const result = await listManagedRetainedSessions(request)
+    if (!result.ok) throw { code: result.status, message: result.message }
+    return { sessions: result.sessions }
+  }
+
+  /**
    * Starts a retained SAS or JavaScript session identified by a UUID.
    *
    * Output is buffered per stream so REST callers can submit code and fetch
@@ -520,6 +542,14 @@ const authorizeManagedSession = async (
   return { ok: true, user }
 }
 
+export const listManagedRetainedSessions = async (
+  req: express.Request
+): Promise<StoreResult<RetainedSessionList>> => {
+  const auth = await authorizeManagedSession(req)
+  if (!auth.ok) return auth
+  return { ok: true, sessions: retainedSessionStore.list(auth.user) }
+}
+
 export const createManagedRetainedSession = async (
   req: express.Request
 ): Promise<StoreResult<RetainedSessionCreated>> => {
@@ -589,10 +619,17 @@ export const readManagedRetainedSessionOutput = async (
 export const deleteManagedRetainedSession = async (
   req: express.Request,
   sessionId: string
-): Promise<StoreResult<RetainedSessionDeleted>> => {
+): Promise<StoreResult<Omit<RetainedSessionDeleted, 'teardownError'>>> => {
   const auth = await authorizeManagedSession(req)
   if (!auth.ok) return auth
-  return retainedSessionStore.terminate(sessionId, auth.user)
+  const result = await retainedSessionStore.terminate(sessionId, auth.user)
+  if (!result.ok) return result
+  return {
+    ok: true,
+    sessionId: result.sessionId,
+    state: result.state,
+    endReason: result.endReason
+  }
 }
 
 const executeCode = async (

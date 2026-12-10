@@ -1,15 +1,18 @@
 import cookieParser from 'cookie-parser'
 import express, { Express } from 'express'
 import { mkdtemp, readdir, rm } from 'fs/promises'
+import { createServer } from 'http'
 import mongoose from 'mongoose'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import request from 'supertest'
+import WebSocket from 'ws'
 
 import { configureExpressSession } from '../../../app-modules'
 import User from '../../../model/User'
 import Permission from '../../../model/Permission'
+import { RetainedSessionSockets } from '../../../retainedSessions/RetainedSessionSockets'
 import { retainedSessionStore } from '../../../retainedSessions/RetainedSessionStore'
 import {
   generateAccessToken,
@@ -379,4 +382,190 @@ describeOnUnix('REST UUID retained sessions API', () => {
       if (createdSysInit) await rm(sysInitCompiledPath, { force: true })
     }
   }, 20000)
+
+  it('unifies Studio WebSocket sessions and REST UUID sessions in one manager', async () => {
+    const httpServer = createServer(app)
+    const sockets = new RetainedSessionSockets([httpServer])
+    await new Promise<void>((resolve) =>
+      httpServer.listen(0, '127.0.0.1', resolve)
+    )
+    const port = (httpServer.address() as any).port
+    const origin = `http://127.0.0.1:${port}`
+    const agent = request.agent(httpServer)
+
+    try {
+      const home = await agent.get('/').expect(200)
+      const xsrf = /XSRF-TOKEN=([^;]+)/.exec(
+        ([] as string[]).concat(home.headers['set-cookie'] ?? []).join(';')
+      )![1]
+      const login = await agent
+        .post('/SASLogon/login')
+        .set('x-xsrf-token', xsrf)
+        .send({ username: 'restalice', password: 'local-test-password' })
+        .expect(200)
+      expect(login.body.loggedIn).toBe(true)
+      const cookieHeader = ([] as string[])
+        .concat(login.headers['set-cookie'] ?? [])
+        .find((c) => c.startsWith('connect.sid='))!
+        .split(';')[0]
+      const csrfAfterLogin =
+        /XSRF-TOKEN=([^;]+)/.exec(
+          ([] as string[]).concat(login.headers['set-cookie'] ?? []).join(';')
+        )?.[1] ?? xsrf
+
+      // 1) REST-created session -> attach WS -> replay + live -> WS close keeps REST live
+      const restCreated = await request(httpServer)
+        .post('/SASjsApi/code/sessions')
+        .set('Authorization', `Bearer ${bearerAlice}`)
+        .send({ runtime: 'js' })
+        .expect(201)
+      const restId = restCreated.body.sessionId
+
+      // Listed for Alice, hidden from Bob
+      const aliceList = await request(httpServer)
+        .get('/SASjsApi/code/sessions')
+        .set('Authorization', `Bearer ${bearerAlice}`)
+        .expect(200)
+      expect(aliceList.body.sessions).toContainEqual({
+        sessionId: restId,
+        runtime: 'js',
+        state: 'live'
+      })
+      const bobList = await request(httpServer)
+        .get('/SASjsApi/code/sessions')
+        .set('Authorization', `Bearer ${bearerBob}`)
+        .expect(200)
+      expect(bobList.body.sessions).toEqual([])
+
+      await request(httpServer)
+        .post(`/SASjsApi/code/sessions/${restId}/run`)
+        .set('Authorization', `Bearer ${bearerAlice}`)
+        .send({
+          code: 'const shared = 41; console.log("BEFORE_WS=" + shared)'
+        })
+        .expect(202)
+      expect(
+        await waitUntil(async () => {
+          const out = await request(httpServer)
+            .get(`/SASjsApi/code/sessions/${restId}/output`)
+            .set('Authorization', `Bearer ${bearerAlice}`)
+            .expect(200)
+          return out.body.log.includes('BEFORE_WS=41')
+        })
+      ).toBe(true)
+
+      const attachTicket = await agent
+        .post('/SASjsApi/code/retained-session')
+        .set('Origin', origin)
+        .set('x-xsrf-token', csrfAfterLogin)
+        .send({ sessionId: restId })
+        .expect(200)
+
+      const attachFrames: any[] = []
+      const wsAttach = new WebSocket(
+        `ws://127.0.0.1:${port}/SASjsApi/code/session?ticket=${attachTicket.body.ticket}`,
+        { origin, headers: { cookie: cookieHeader } }
+      )
+      await new Promise<void>((resolve, reject) => {
+        wsAttach.on('message', (d) => attachFrames.push(JSON.parse(String(d))))
+        wsAttach.once('open', () => resolve())
+        wsAttach.once('error', reject)
+      })
+      expect(
+        await waitUntil(
+          async () =>
+            attachFrames.some(
+              (f) => f.type === 'session' && f.sessionId === restId
+            ) &&
+            attachFrames.some(
+              (f) => f.type === 'log' && f.text.includes('BEFORE_WS=41')
+            )
+        )
+      ).toBe(true)
+
+      wsAttach.send(
+        JSON.stringify({
+          type: 'run',
+          code: 'console.log("FROM_WS=" + (shared + 1))'
+        })
+      )
+      expect(
+        await waitUntil(async () =>
+          attachFrames.some(
+            (f) => f.type === 'log' && f.text.includes('FROM_WS=42')
+          )
+        )
+      ).toBe(true)
+
+      // Closing an attached WS detaches without killing the REST session
+      await new Promise<void>((resolve) => {
+        wsAttach.once('close', () => resolve())
+        wsAttach.close()
+      })
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      const stillLive = await request(httpServer)
+        .get(`/SASjsApi/code/sessions/${restId}/output`)
+        .set('Authorization', `Bearer ${bearerAlice}`)
+        .expect(200)
+      expect(stillLive.body.state).toBe('live')
+
+      await request(httpServer)
+        .delete(`/SASjsApi/code/sessions/${restId}`)
+        .set('Authorization', `Bearer ${bearerAlice}`)
+        .expect(200)
+
+      // 2) Studio WS-created session -> visible in REST -> DELETE closes WS
+      const studioTicket = await agent
+        .post('/SASjsApi/code/retained-session')
+        .set('Origin', origin)
+        .set('x-xsrf-token', csrfAfterLogin)
+        .send({ runtime: 'js' })
+        .expect(200)
+      const studioFrames: any[] = []
+      let studioClosed = false
+      const wsStudio = new WebSocket(
+        `ws://127.0.0.1:${port}/SASjsApi/code/session?ticket=${studioTicket.body.ticket}`,
+        { origin, headers: { cookie: cookieHeader } }
+      )
+      await new Promise<void>((resolve, reject) => {
+        wsStudio.on('message', (d) => studioFrames.push(JSON.parse(String(d))))
+        wsStudio.on('close', () => {
+          studioClosed = true
+        })
+        wsStudio.once('open', () => resolve())
+        wsStudio.once('error', reject)
+      })
+      expect(
+        await waitUntil(async () =>
+          studioFrames.some((f) => f.type === 'session' && f.sessionId)
+        )
+      ).toBe(true)
+      const studioId = studioFrames.find((f) => f.type === 'session').sessionId
+
+      await request(httpServer)
+        .post(`/SASjsApi/code/sessions/${studioId}/run`)
+        .set('Authorization', `Bearer ${bearerAlice}`)
+        .send({ code: 'console.log("REST_INTO_STUDIO")' })
+        .expect(202)
+      expect(
+        await waitUntil(async () =>
+          studioFrames.some(
+            (f) => f.type === 'log' && f.text.includes('REST_INTO_STUDIO')
+          )
+        )
+      ).toBe(true)
+
+      await request(httpServer)
+        .delete(`/SASjsApi/code/sessions/${studioId}`)
+        .set('Authorization', `Bearer ${bearerAlice}`)
+        .expect(200)
+      expect(await waitUntil(async () => studioClosed)).toBe(true)
+      expect(
+        studioFrames.some((f) => f.type === 'ended' && f.reason === 'closed')
+      ).toBe(true)
+    } finally {
+      await sockets.drain().catch(() => {})
+      await new Promise<void>((resolve) => httpServer.close(() => resolve()))
+    }
+  }, 25000)
 })

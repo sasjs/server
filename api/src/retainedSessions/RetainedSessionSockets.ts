@@ -11,8 +11,13 @@ import {
   retainedOriginAllowed,
   validateRetainedTicket
 } from './tickets'
-import { RetainedSession } from './RetainedSession'
-import { RetainedJavaScriptSession } from './RetainedJavaScriptSession'
+import type { RequestUser } from '../types'
+import type { RetainedFrame } from './RetainedSession'
+import {
+  RetainedRuntime,
+  RetainedSessionStore,
+  retainedSessionStore
+} from './RetainedSessionStore'
 
 /** The one path that accepts a retained-session upgrade. */
 export const RETAINED_SESSION_PATH = '/SASjsApi/code/session'
@@ -24,6 +29,7 @@ const AUTH_TIMEOUT_MS = 15 * 1000
 // Bound frames waiting on the store/database just as the runtime bounds stdin.
 const MAX_AUTH_QUEUE_BYTES = 1024 * 1024
 const MAX_AUTH_QUEUE_FRAMES = 1024
+const MAX_WS_BUFFER_BYTES = 8 * 1024 * 1024
 const REJECT_DESTROY_MS = 1000
 
 const rejectUpgrade = (socket: Duplex, status: string) => {
@@ -42,15 +48,19 @@ const rejectUpgrade = (socket: Duplex, status: string) => {
 type Listener = Server | HttpsServer
 
 interface SessionEntry {
-  session: RetainedSession | RetainedJavaScriptSession
+  sessionId: string
+  runtime: RetainedRuntime
+  user: RequestUser
+  terminateOnClose: boolean
   ws: WebSocket
   isAlive: boolean
+  unsubscribe?: () => void
   ending?: Promise<void>
   clearAuth?: () => void
 }
 
 /**
- * Websocket half of retained sessions.
+ * Websocket transport over the unified UUID-keyed RetainedSessionStore.
  *
  * Express middleware does not run on an upgrade, and a browser cannot set an
  * Authorization or XSRF header on a websocket, so authentication is a
@@ -58,6 +68,12 @@ interface SessionEntry {
  * tickets.ts), and this handler consumes it on the upgrade. The Origin is
  * checked regardless, in desktop mode too, because CORS does not cover
  * websockets.
+ *
+ * Every connected websocket operates on a UUID session in RetainedSessionStore:
+ * Studio tab sessions create a fresh UUID and terminate it on socket close,
+ * while tickets minted with an existing sessionId attach to that session and
+ * detach without terminating it when the socket closes (auth revocation still
+ * terminates the underlying session).
  */
 export class RetainedSessionSockets {
   private wss = new WebSocketServer({
@@ -73,7 +89,10 @@ export class RetainedSessionSockets {
   private pendingUpgrades = new Set<() => void>()
   private teardownFailed = false
 
-  constructor(servers: Listener[]) {
+  constructor(
+    servers: Listener[],
+    private readonly store: RetainedSessionStore = retainedSessionStore
+  ) {
     servers.forEach((server) =>
       server.on('upgrade', (req, socket, head) => {
         // Node offers no claim signal for upgrade listeners. Only reject unknown
@@ -120,7 +139,7 @@ export class RetainedSessionSockets {
       if (soleHandler) socket.destroy()
       return
     }
-    if (this.stopping) {
+    if (this.stopping || this.store.isStopping()) {
       rejectUpgrade(socket, '503 Service Unavailable')
       return
     }
@@ -140,6 +159,18 @@ export class RetainedSessionSockets {
       rejectUpgrade(socket, '404 Not Found')
       return
     }
+    if (!ticket.sessionId && this.store.isFull()) {
+      rejectUpgrade(socket, '503 Service Unavailable')
+      return
+    }
+    if (
+      ticket.sessionId &&
+      !this.store.hasLive(ticket.sessionId, ticket.user)
+    ) {
+      rejectUpgrade(socket, '404 Not Found')
+      return
+    }
+
     // Own the raw socket until ws takes over. In particular, an error during
     // the asynchronous store lookup must not be an unhandled socket error.
     let active = true
@@ -175,18 +206,33 @@ export class RetainedSessionSockets {
 
     void Promise.race([
       Promise.resolve().then(() =>
-        active && !this.stopping ? validateRetainedTicket(ticket, req) : false
+        active && !this.stopping && !this.store.isStopping()
+          ? validateRetainedTicket(ticket, req)
+          : false
       ),
       cancelled
     ])
       .then((valid) => {
         if (!active || socket.destroyed || !socket.readable || !socket.writable)
           return
-        if (!valid || this.stopping) {
+        if (!valid || this.stopping || this.store.isStopping()) {
           rejectUpgrade(
             socket,
-            this.stopping ? '503 Service Unavailable' : '401 Unauthorized'
+            this.stopping || this.store.isStopping()
+              ? '503 Service Unavailable'
+              : '401 Unauthorized'
           )
+          return
+        }
+        if (
+          ticket.sessionId &&
+          !this.store.hasLive(ticket.sessionId, ticket.user)
+        ) {
+          rejectUpgrade(socket, '404 Not Found')
+          return
+        }
+        if (!ticket.sessionId && this.store.isFull()) {
+          rejectUpgrade(socket, '503 Service Unavailable')
           return
         }
         // handleUpgrade installs its own socket error listener synchronously.
@@ -204,15 +250,73 @@ export class RetainedSessionSockets {
   }
 
   private attach(ws: WebSocket, ticket: RetainedTicket, req: IncomingMessage) {
+    const runtime: RetainedRuntime = ticket.runtime === 'js' ? 'js' : 'sas'
+    let sessionId: string
+    let terminateOnClose: boolean
+
+    if (ticket.sessionId) {
+      const existing = this.store.hasLive(ticket.sessionId, ticket.user)
+      if (!existing) {
+        ws.terminate()
+        return
+      }
+      sessionId = ticket.sessionId
+      terminateOnClose = false
+    } else {
+      const created = this.store.create({
+        runtime,
+        user: ticket.user,
+        preProgramVariables: ticket.preProgramVariables,
+        userAutoExec: ticket.userAutoExec
+      })
+      if (!created.ok) {
+        ws.terminate()
+        return
+      }
+      sessionId = created.sessionId
+      terminateOnClose = true
+    }
+
     const entry: SessionEntry = {
-      session:
-        ticket.runtime === 'js'
-          ? new RetainedJavaScriptSession()
-          : new RetainedSession(),
+      sessionId,
+      runtime,
+      user: ticket.user,
+      terminateOnClose,
       ws,
       isAlive: true
     }
     this.entries.set(ws, entry)
+
+    let outputBlocked = false
+    const sendFrame = (
+      frame:
+        | RetainedFrame
+        | { type: 'session'; sessionId: string; runtime: RetainedRuntime }
+    ): boolean => {
+      if (outputBlocked || ws.readyState !== WebSocket.OPEN) return false
+      const encoded = JSON.stringify(frame)
+      if (
+        ws.bufferedAmount + Buffer.byteLength(encoded) >
+        MAX_WS_BUFFER_BYTES
+      ) {
+        outputBlocked = true
+        this.end(entry, 'closed')
+        return false
+      }
+      try {
+        ws.send(encoded, (error) => {
+          if (error) {
+            outputBlocked = true
+            this.end(entry, 'closed')
+          }
+        })
+        return true
+      } catch {
+        outputBlocked = true
+        this.end(entry, 'closed')
+        return false
+      }
+    }
 
     // Ticket expiry bounds only the mint-to-upgrade window, not the lifetime of
     // an established session. Keep the original binding/origin and re-use the
@@ -263,10 +367,10 @@ export class RetainedSessionSockets {
               ws.readyState !== WebSocket.OPEN
             )
               return
-            if (!valid) this.end(entry, 'closed')
+            if (!valid) this.end(entry, 'closed', true)
             else scheduleValidation()
           })
-          .catch(() => this.end(entry, 'closed'))
+          .catch(() => this.end(entry, 'closed', true))
       }, AUTH_INTERVAL_MS)
       authTimer.unref?.()
     }
@@ -282,7 +386,7 @@ export class RetainedSessionSockets {
           // A periodic check may have started before this frame arrived. Wait
           // for it, then make a fresh decision for the submitted code.
           if (validation && !(await validation)) {
-            this.end(entry, 'closed')
+            this.end(entry, 'closed', true)
             break
           }
           if (entry.ending || this.stopping || ws.readyState !== WebSocket.OPEN)
@@ -292,16 +396,20 @@ export class RetainedSessionSockets {
           if (entry.ending || this.stopping || ws.readyState !== WebSocket.OPEN)
             break
           if (!valid) {
-            this.end(entry, 'closed')
+            this.end(entry, 'closed', true)
             break
           }
           const next = queue.shift()!
           queuedBytes -= next.bytes
-          entry.session.run(next.code)
+          const submitted = this.store.submit(sessionId, entry.user, next.code)
+          if (!submitted.ok) {
+            this.end(entry, 'closed')
+            break
+          }
         }
       } catch {
         // Store/database failures are refusals, not unhandled rejections.
-        this.end(entry, 'closed')
+        this.end(entry, 'closed', true)
       } finally {
         if (entry.ending || this.stopping || ws.readyState !== WebSocket.OPEN)
           clearQueue()
@@ -361,26 +469,90 @@ export class RetainedSessionSockets {
       this.end(entry, 'closed')
     })
 
-    void entry.session
-      .start(ticket, ws, () => this.end(entry, 'closed'))
-      .catch(() => this.end(entry, 'closed'))
+    // Announce the session UUID immediately so clients can correlate it with
+    // the REST session manager, then subscribe to buffered + live output.
+    sendFrame({ type: 'session', sessionId, runtime })
+    const unsubscribe = this.store.subscribe(
+      sessionId,
+      entry.user,
+      (frame) => {
+        sendFrame(frame)
+        if (frame.type === 'ended') {
+          this.closeAfterEnd(entry)
+        }
+      },
+      { replay: !terminateOnClose }
+    )
+    if (!unsubscribe) {
+      this.end(entry, 'closed')
+      return
+    }
+    entry.unsubscribe = unsubscribe
   }
 
-  private end(entry: SessionEntry, reason: 'closed' | 'shutdown') {
+  /** Gracefully close a socket after the underlying session ended on its own. */
+  private closeAfterEnd(entry: SessionEntry) {
+    if (entry.ending) return
+    entry.clearAuth?.()
+    entry.unsubscribe?.()
+    entry.unsubscribe = undefined
+    const closing = Promise.resolve().then(() => {
+      this.entries.delete(entry.ws)
+      try {
+        if (
+          entry.ws.readyState === WebSocket.OPEN ||
+          entry.ws.readyState === WebSocket.CONNECTING
+        ) {
+          entry.ws.close()
+        }
+      } catch {
+        entry.ws.terminate()
+      }
+    })
+    entry.ending = closing
+    this.pending.add(closing)
+    void closing.finally(() => {
+      this.pending.delete(closing)
+    })
+  }
+
+  private end(
+    entry: SessionEntry,
+    reason: 'closed' | 'shutdown',
+    forceTerminate = false
+  ) {
     // Keep entries until teardown resolves: a concurrent drain must see them.
     if (entry.ending) {
       if (reason === 'closed') entry.ws.terminate()
       return
     }
     entry.clearAuth?.()
+    if (reason === 'closed') {
+      entry.unsubscribe?.()
+      entry.unsubscribe = undefined
+    }
+
+    const shouldTerminate = entry.terminateOnClose || forceTerminate
     const ending = Promise.resolve()
-      .then(() => entry.session.finish(reason))
+      .then(async () => {
+        if (!shouldTerminate) return
+        const result = await this.store.terminate(
+          entry.sessionId,
+          entry.user,
+          reason
+        )
+        if (result.ok && result.teardownError !== undefined) {
+          this.teardownFailed = true
+        }
+      })
       .catch(() => {
         this.teardownFailed = true
       })
     entry.ending = ending
     this.pending.add(ending)
     void ending.then(() => {
+      entry.unsubscribe?.()
+      entry.unsubscribe = undefined
       this.pending.delete(ending)
       this.entries.delete(entry.ws)
       entry.ws.terminate()
@@ -388,7 +560,7 @@ export class RetainedSessionSockets {
     if (reason === 'closed') entry.ws.terminate()
   }
 
-  /** Refuse new upgrades immediately and wait for all session teardown. */
+  /** Refuse new upgrades immediately and wait for all socket-owned teardown. */
   drain(): Promise<void> {
     if (this.draining) return this.draining
     this.stopping = true

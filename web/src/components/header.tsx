@@ -56,6 +56,7 @@ const Header = (_props: any) => {
   const appContext = useContext(AppContext)
   const {
     active: sessionActive,
+    sessionId,
     sessionRuntime,
     terminate,
     beginLogout,
@@ -313,7 +314,11 @@ const Header = (_props: any) => {
               color="inherit"
               onClick={terminate}
               aria-label="Terminate session"
-              title="Terminate session"
+              title={
+                sessionId
+                  ? `Terminate session (${sessionId.slice(0, 8)})`
+                  : 'Terminate session'
+              }
             >
               <PowerSettingsNew fontSize="small" />
             </IconButton>

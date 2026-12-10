@@ -10,6 +10,7 @@ import { getPreProgramVariables } from '../utils/getPreProgramVariables'
 import { getUserAutoExec } from '../utils/desktopAutoExec'
 import { ModeType, RunTimeType } from '../utils/verifyEnvVariables'
 import User, { IUserDocument } from '../model/User'
+import { retainedSessionStore } from './RetainedSessionStore'
 
 const cookie: {
   parse: (value: string) => Record<string, string>
@@ -20,6 +21,7 @@ export interface RetainedTicket {
   user: RequestUser
   origin: string
   runtime: 'sas' | 'js'
+  sessionId?: string
   session?: { id: string; cookie: string; store: Store }
   preProgramVariables: PreProgramVars
   userAutoExec: string
@@ -227,15 +229,30 @@ export const issueRetainedTicket = async (
 ): Promise<TicketResult> => {
   if (!retainedOriginAllowed(req))
     return { ok: false, status: 403, message: 'Forbidden origin' }
-  const runtime = req.body?.runtime === undefined ? 'sas' : req.body.runtime
-  if (runtime !== 'sas' && runtime !== 'js')
-    return { ok: false, status: 400, message: 'Unsupported runtime.' }
-  if (!retainedSessionsAvailable(runtime))
-    return {
-      ok: false,
-      status: 404,
-      message: 'Retained sessions are not available on this server.'
-    }
+
+  const rawSessionId = req.body?.sessionId
+  if (
+    rawSessionId !== undefined &&
+    (typeof rawSessionId !== 'string' || !rawSessionId)
+  ) {
+    return { ok: false, status: 400, message: '"sessionId" must be a string.' }
+  }
+
+  let runtime: 'sas' | 'js'
+  if (rawSessionId === undefined) {
+    const requested = req.body?.runtime === undefined ? 'sas' : req.body.runtime
+    if (requested !== 'sas' && requested !== 'js')
+      return { ok: false, status: 400, message: 'Unsupported runtime.' }
+    runtime = requested
+    if (!retainedSessionsAvailable(runtime))
+      return {
+        ok: false,
+        status: 404,
+        message: 'Retained sessions are not available on this server.'
+      }
+  } else {
+    runtime = 'sas'
+  }
 
   const user = req.user
   if (!user || (process.env.MODE === ModeType.Server && !req.session?.loggedIn))
@@ -259,14 +276,27 @@ export const issueRetainedTicket = async (
       message: 'You are not permitted to run code on this server.'
     }
 
+  if (rawSessionId !== undefined) {
+    const existing = retainedSessionStore.hasLive(rawSessionId, user)
+    if (!existing)
+      return {
+        ok: false,
+        status: 404,
+        message: 'Retained session not found.'
+      }
+    runtime = existing.runtime
+  }
+
   sweepTickets()
   if (tickets.size >= MAX_TICKETS)
     return { ok: false, status: 503, message: 'Too many outstanding tickets.' }
 
   const userAutoExec =
-    process.env.MODE === ModeType.Server
-      ? (user.autoExec ?? '')
-      : await getUserAutoExec()
+    rawSessionId !== undefined
+      ? ''
+      : process.env.MODE === ModeType.Server
+        ? (user.autoExec ?? '')
+        : await getUserAutoExec()
 
   // The autoexec lookup is asynchronous; recheck capacity after it completes.
   sweepTickets()
@@ -277,6 +307,7 @@ export const issueRetainedTicket = async (
     user,
     origin: req.headers.origin!,
     runtime,
+    ...(rawSessionId !== undefined ? { sessionId: rawSessionId } : {}),
     session:
       process.env.MODE === ModeType.Server
         ? { id: req.sessionID, cookie: sessionCookie, store: req.sessionStore }

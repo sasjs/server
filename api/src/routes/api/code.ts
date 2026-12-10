@@ -10,6 +10,7 @@ import {
   createManagedRetainedSession,
   createRetainedSessionTicket,
   deleteManagedRetainedSession,
+  listManagedRetainedSessions,
   readManagedRetainedSessionOutput,
   submitManagedRetainedSession
 } from '../../controllers/'
@@ -35,6 +36,13 @@ runRouter.post('/retained-session', async (req, res) => {
   const result = await createRetainedSessionTicket(req)
   if (!result.ok) return res.status(result.status).send(result.message)
   res.json({ ticket: result.ticket })
+})
+
+runRouter.get('/sessions', async (req, res) => {
+  const result = await listManagedRetainedSessions(req)
+  if (!result.ok) return res.status(result.status).send(result.message)
+  const { ok: _ok, ...payload } = result
+  res.json(payload)
 })
 
 runRouter.post('/sessions', async (req, res) => {

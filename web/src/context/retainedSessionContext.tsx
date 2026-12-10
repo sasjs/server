@@ -23,6 +23,8 @@ export interface RetainedSessionContextValue {
   setRetainOn: (value: boolean) => void
   /** Whether the retained WebSocket is currently open. */
   active: boolean
+  /** UUID assigned by the server's retained session manager, if connected. */
+  sessionId: string | null
   /** Runtime of the open or opening session, if any. */
   sessionRuntime: RetainedRuntime | null
   logText: string
@@ -45,6 +47,7 @@ const defaultValue: RetainedSessionContextValue = {
   retainOn: false,
   setRetainOn: () => {},
   active: false,
+  sessionId: null,
   sessionRuntime: null,
   logText: '',
   printText: '',
@@ -79,6 +82,7 @@ type StreamFrame = {
   type?: string
   text?: string
   reason?: string
+  sessionId?: string
 }
 
 export const RetainedSessionProvider = (props: { children: ReactNode }) => {
@@ -122,6 +126,7 @@ export const RetainedSessionProvider = (props: { children: ReactNode }) => {
 
   const [retainOn, setRetainOnState] = useState(false)
   const [active, setActive] = useState(false)
+  const [sessionId, setSessionId] = useState<string | null>(null)
   const [sessionRuntime, setSessionRuntime] = useState<RetainedRuntime | null>(
     null
   )
@@ -172,6 +177,7 @@ export const RetainedSessionProvider = (props: { children: ReactNode }) => {
     const ws = wsRef.current
     wsRef.current = null
     runtimeRef.current = null
+    setSessionId(null)
     setSessionRuntime(null)
     if (ws) ws.close()
     setActive(false)
@@ -284,6 +290,12 @@ export const RetainedSessionProvider = (props: { children: ReactNode }) => {
             return
           }
           switch (frame.type) {
+            case 'session': {
+              if (typeof frame.sessionId === 'string' && frame.sessionId) {
+                setSessionId(frame.sessionId)
+              }
+              break
+            }
             case 'log': {
               const text = frame.text ?? ''
               setLogText((prev) => prev + text)
@@ -311,6 +323,7 @@ export const RetainedSessionProvider = (props: { children: ReactNode }) => {
               // since the old one was consumed and the session ended.
               wsRef.current = null
               runtimeRef.current = null
+              setSessionId(null)
               setSessionRuntime(null)
               ws.close()
               break
@@ -325,6 +338,7 @@ export const RetainedSessionProvider = (props: { children: ReactNode }) => {
           wsRef.current = null
           runtimeRef.current = null
           if (mountedRef.current) {
+            setSessionId(null)
             setSessionRuntime(null)
           }
           if (mountedRef.current) {
@@ -339,6 +353,7 @@ export const RetainedSessionProvider = (props: { children: ReactNode }) => {
           wsRef.current = null
           runtimeRef.current = null
           if (mountedRef.current) {
+            setSessionId(null)
             setSessionRuntime(null)
           }
           if (mountedRef.current) {
@@ -426,6 +441,7 @@ export const RetainedSessionProvider = (props: { children: ReactNode }) => {
     wsRef.current = null
     const runtime = runtimeRef.current
     runtimeRef.current = null
+    setSessionId(null)
     setSessionRuntime(null)
     // close() also aborts a still-CONNECTING socket.
     if (ws) ws.close()
@@ -470,6 +486,7 @@ export const RetainedSessionProvider = (props: { children: ReactNode }) => {
     retainOn,
     setRetainOn,
     active,
+    sessionId,
     sessionRuntime,
     logText,
     printText,
