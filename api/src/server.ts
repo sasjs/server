@@ -8,7 +8,7 @@ import { Express } from 'express'
 import appPromise from './app'
 import { listen } from './listen'
 import { resolveListeners } from './utils'
-import { SessionController } from './controllers/internal'
+import { retainedSessionStore } from './retainedSessions'
 
 /**
  * Ends every session the server is holding, so a stop does not orphan their
@@ -24,8 +24,9 @@ import { SessionController } from './controllers/internal'
 const drainSessions = async () => {
   const controllers = [
     process.sessionController,
-    process.sasSessionController
-  ].filter(Boolean) as SessionController[]
+    process.sasSessionController,
+    retainedSessionStore
+  ].filter(Boolean) as { drain: () => Promise<void> }[]
 
   // Do not exit early if one controller fails while another still has children.
   const results = await Promise.allSettled(

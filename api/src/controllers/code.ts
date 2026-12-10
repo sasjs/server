@@ -2,11 +2,14 @@ import express from 'express'
 import {
   Request,
   Response,
+  SuccessResponse,
   Security,
   Route,
   Tags,
   Post,
   Get,
+  Delete,
+  Path,
   Body,
   Query
 } from 'tsoa'
@@ -25,10 +28,19 @@ import {
   waitForSessionPid
 } from '../utils'
 import {
+  canRunRetainedSession,
   issueRetainedTicket,
   retainedSessionsAvailable,
   TicketResult
 } from '../retainedSessions/tickets'
+import {
+  RetainedSessionCreated,
+  RetainedSessionDeleted,
+  RetainedSessionOutput,
+  RetainedSessionRunAccepted,
+  retainedSessionStore,
+  StoreResult
+} from '../retainedSessions/RetainedSessionStore'
 
 /**
  * A single-use ticket for opening a retained SAS or JavaScript session over a
@@ -47,6 +59,16 @@ export interface RetainedSessionTicketPayload {
 export interface RetainedSessionCapabilityResponse {
   available: boolean
   runtimes: { sas: boolean; js: boolean }
+}
+
+export interface CreateRetainedSessionPayload {
+  /** Runtime to retain: `"sas"` or `"js"`. */
+  runtime: 'sas' | 'js'
+}
+
+export interface RunRetainedSessionPayload {
+  /** Code to submit directly to the retained session's stdin. */
+  code: string
 }
 
 interface ExecuteCodePayload {
@@ -344,12 +366,234 @@ export class CodeController {
     if (!result.ok) throw { code: result.status, message: result.message }
     return { ticket: result.ticket }
   }
+
+  /**
+   * Starts a retained SAS or JavaScript session identified by a UUID.
+   *
+   * Output is buffered per stream so REST callers can submit code and fetch
+   * incremental log, listing, and `_webout` updates on demand using either a
+   * bearer token or a browser session. The session stays active until it exits,
+   * is deleted, or reaches the 30-minute inactivity limit.
+   *
+   * @summary Create a retained SAS or JavaScript session
+   */
+  @Security('bearerAuth')
+  @SuccessResponse(201, 'Created')
+  @Response(400, 'Unsupported runtime.')
+  @Response(401, 'Unauthorized')
+  @Response(403, 'You are not permitted to run code on this server.')
+  @Response(404, 'Retained sessions are not available on this server.')
+  @Response(503, 'Too many active retained sessions.')
+  @Post('/sessions')
+  public async createRetainedSession(
+    @Request() request: express.Request,
+    @Body() body: CreateRetainedSessionPayload
+  ): Promise<RetainedSessionCreated> {
+    void body
+    const result = await createManagedRetainedSession(request)
+    if (!result.ok) throw { code: result.status, message: result.message }
+    return {
+      sessionId: result.sessionId,
+      runtime: result.runtime,
+      state: result.state
+    }
+  }
+
+  /**
+   * Submits code directly to the stdin of an active retained session.
+   *
+   * Returns immediately once queued; poll `GET /SASjsApi/code/sessions/{sessionId}/output`
+   * to read log, listing, and `_webout` updates as they arrive.
+   *
+   * @param sessionId The UUID returned when the retained session was created
+   * @summary Submit code to a retained session
+   */
+  @Security('bearerAuth')
+  @SuccessResponse(202, 'Accepted')
+  @Response(400, '"code" must be a string.')
+  @Response(401, 'Unauthorized')
+  @Response(403, 'You are not permitted to run code on this server.')
+  @Response(404, 'Retained session not found.')
+  @Response(409, 'Retained session has ended.')
+  @Response(413, 'Code payload is too large.')
+  @Post('/sessions/{sessionId}/run')
+  public async runRetainedSession(
+    @Request() request: express.Request,
+    @Path() sessionId: string,
+    @Body() body: RunRetainedSessionPayload
+  ): Promise<RetainedSessionRunAccepted> {
+    void body
+    const result = await submitManagedRetainedSession(request, sessionId)
+    if (!result.ok) throw { code: result.status, message: result.message }
+    return { sessionId: result.sessionId, state: result.state }
+  }
+
+  /**
+   * Returns accumulated log, listing, and `_webout` output for a retained
+   * session starting at the supplied character offsets.
+   *
+   * Pass the returned `nextOffsets` on the next poll to fetch only new output.
+   * Ended sessions remain readable briefly so callers can retrieve final output
+   * and the end reason.
+   *
+   * @param sessionId The UUID returned when the retained session was created
+   * @param logOffset Character offset to read from the log buffer (default 0)
+   * @param printOffset Character offset to read from the listing buffer (default 0)
+   * @param outOffset Character offset to read from the `_webout` buffer (default 0)
+   * @summary Poll output from a retained session
+   */
+  @Security('bearerAuth')
+  @Response(400, 'Offsets must be non-negative integers.')
+  @Response(401, 'Unauthorized')
+  @Response(403, 'You are not permitted to run code on this server.')
+  @Response(404, 'Retained session not found.')
+  @Get('/sessions/{sessionId}/output')
+  public async getRetainedSessionOutput(
+    @Request() request: express.Request,
+    @Path() sessionId: string,
+    @Query() logOffset?: number,
+    @Query() printOffset?: number,
+    @Query() outOffset?: number
+  ): Promise<RetainedSessionOutput> {
+    void logOffset
+    void printOffset
+    void outOffset
+    const result = await readManagedRetainedSessionOutput(request, sessionId)
+    if (!result.ok) throw { code: result.status, message: result.message }
+    const { ok: _ok, ...payload } = result
+    return payload
+  }
+
+  /**
+   * Terminates a retained session, reaps its child process, and removes its
+   * session folder and buffered output.
+   *
+   * @param sessionId The UUID returned when the retained session was created
+   * @summary Terminate a retained session
+   */
+  @Security('bearerAuth')
+  @Response(401, 'Unauthorized')
+  @Response(403, 'You are not permitted to run code on this server.')
+  @Response(404, 'Retained session not found.')
+  @Delete('/sessions/{sessionId}')
+  public async deleteRetainedSession(
+    @Request() request: express.Request,
+    @Path() sessionId: string
+  ): Promise<RetainedSessionDeleted> {
+    const result = await deleteManagedRetainedSession(request, sessionId)
+    if (!result.ok) throw { code: result.status, message: result.message }
+    return {
+      sessionId: result.sessionId,
+      state: result.state,
+      endReason: result.endReason
+    }
+  }
 }
 
 /** Shared by the documented controller and the express route that answers it. */
 export const createRetainedSessionTicket = async (
   req: express.Request
 ): Promise<TicketResult> => issueRetainedTicket(req)
+
+const parseOffsetParam = (value: unknown): number | null => {
+  if (value === undefined) return 0
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return null
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) ? parsed : null
+}
+
+const authorizeManagedSession = async (
+  req: express.Request
+): Promise<
+  | { ok: true; user: NonNullable<express.Request['user']> }
+  | { ok: false; status: number; message: string }
+> => {
+  const user = req.user
+  if (!user) return { ok: false, status: 401, message: 'Unauthorized' }
+  if (!(await canRunRetainedSession(user))) {
+    return {
+      ok: false,
+      status: 403,
+      message: 'You are not permitted to run code on this server.'
+    }
+  }
+  return { ok: true, user }
+}
+
+export const createManagedRetainedSession = async (
+  req: express.Request
+): Promise<StoreResult<RetainedSessionCreated>> => {
+  const runtime = req.body?.runtime
+  if (runtime !== 'sas' && runtime !== 'js') {
+    return { ok: false, status: 400, message: 'Unsupported runtime.' }
+  }
+  if (!retainedSessionsAvailable(runtime)) {
+    return {
+      ok: false,
+      status: 404,
+      message: 'Retained sessions are not available on this server.'
+    }
+  }
+  const auth = await authorizeManagedSession(req)
+  if (!auth.ok) return auth
+
+  const userAutoExec =
+    process.env.MODE === ModeType.Server
+      ? (auth.user.autoExec ?? '')
+      : await getUserAutoExec()
+
+  return retainedSessionStore.create({
+    runtime,
+    user: auth.user,
+    preProgramVariables: getPreProgramVariables(req),
+    userAutoExec
+  })
+}
+
+export const submitManagedRetainedSession = async (
+  req: express.Request,
+  sessionId: string
+): Promise<StoreResult<RetainedSessionRunAccepted>> => {
+  const auth = await authorizeManagedSession(req)
+  if (!auth.ok) return auth
+  if (typeof req.body?.code !== 'string') {
+    return { ok: false, status: 400, message: '"code" must be a string.' }
+  }
+  return retainedSessionStore.submit(sessionId, auth.user, req.body.code)
+}
+
+export const readManagedRetainedSessionOutput = async (
+  req: express.Request,
+  sessionId: string
+): Promise<StoreResult<RetainedSessionOutput>> => {
+  const auth = await authorizeManagedSession(req)
+  if (!auth.ok) return auth
+
+  const log = parseOffsetParam(req.query.logOffset)
+  const print = parseOffsetParam(req.query.printOffset)
+  const out = parseOffsetParam(req.query.outOffset)
+  if (log === null || print === null || out === null) {
+    return {
+      ok: false,
+      status: 400,
+      message: 'Offsets must be non-negative integers.'
+    }
+  }
+  return retainedSessionStore.readOutput(sessionId, auth.user, {
+    log,
+    print,
+    out
+  })
+}
+
+export const deleteManagedRetainedSession = async (
+  req: express.Request,
+  sessionId: string
+): Promise<StoreResult<RetainedSessionDeleted>> => {
+  const auth = await authorizeManagedSession(req)
+  if (!auth.ok) return auth
+  return retainedSessionStore.terminate(sessionId, auth.user)
+}
 
 const executeCode = async (
   req: express.Request,

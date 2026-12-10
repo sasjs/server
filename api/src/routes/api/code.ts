@@ -5,7 +5,14 @@ import {
   runCodeValidation,
   triggerCodeValidation
 } from '../../utils'
-import { CodeController, createRetainedSessionTicket } from '../../controllers/'
+import {
+  CodeController,
+  createManagedRetainedSession,
+  createRetainedSessionTicket,
+  deleteManagedRetainedSession,
+  readManagedRetainedSessionOutput,
+  submitManagedRetainedSession
+} from '../../controllers/'
 import { sendRefusal } from '../refusal'
 
 const runRouter = express.Router()
@@ -28,6 +35,37 @@ runRouter.post('/retained-session', async (req, res) => {
   const result = await createRetainedSessionTicket(req)
   if (!result.ok) return res.status(result.status).send(result.message)
   res.json({ ticket: result.ticket })
+})
+
+runRouter.post('/sessions', async (req, res) => {
+  const result = await createManagedRetainedSession(req)
+  if (!result.ok) return res.status(result.status).send(result.message)
+  const { ok: _ok, ...payload } = result
+  res.status(201).json(payload)
+})
+
+runRouter.post('/sessions/:sessionId/run', async (req, res) => {
+  const result = await submitManagedRetainedSession(req, req.params.sessionId)
+  if (!result.ok) return res.status(result.status).send(result.message)
+  const { ok: _ok, ...payload } = result
+  res.status(202).json(payload)
+})
+
+runRouter.get('/sessions/:sessionId/output', async (req, res) => {
+  const result = await readManagedRetainedSessionOutput(
+    req,
+    req.params.sessionId
+  )
+  if (!result.ok) return res.status(result.status).send(result.message)
+  const { ok: _ok, ...payload } = result
+  res.json(payload)
+})
+
+runRouter.delete('/sessions/:sessionId', async (req, res) => {
+  const result = await deleteManagedRetainedSession(req, req.params.sessionId)
+  if (!result.ok) return res.status(result.status).send(result.message)
+  const { ok: _ok, ...payload } = result
+  res.json(payload)
 })
 
 /**

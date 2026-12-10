@@ -200,7 +200,9 @@ export const retainedSessionsAvailable = (
  * permission model - one fixed admin account runs everything - so it is
  * admitted without a database lookup.
  */
-const canRunRetainedSession = async (user: RequestUser): Promise<boolean> => {
+export const canRunRetainedSession = async (
+  user: RequestUser
+): Promise<boolean> => {
   if (process.env.MODE === ModeType.Desktop) return true
   if (user.isAdmin) return true
 

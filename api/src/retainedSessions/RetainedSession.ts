@@ -21,14 +21,25 @@ const REMOVE_ATTEMPTS = 3
 
 type EndReason = 'exited' | 'idle' | 'closed' | 'shutdown'
 export { EndReason }
-interface ServerFrame {
+export interface RetainedFrame {
   type: 'log' | 'print' | 'out' | 'ended'
   text?: string
   reason?: EndReason
   exitCode?: number
 }
 
-/** One line-mode process per socket; submissions go directly to stdin. */
+export interface RetainedOutputSink {
+  send(frame: RetainedFrame): boolean
+  close(): void
+}
+
+export type RetainedTarget = WebSocket | RetainedOutputSink
+
+export const isWebSocketTarget = (
+  target: RetainedTarget
+): target is WebSocket => typeof (target as WebSocket).readyState === 'number'
+
+/** One line-mode process per session; submissions go directly to stdin. */
 export class RetainedSession {
   private child: ChildProcessWithoutNullStreams | undefined
   private folder = ''
@@ -36,7 +47,7 @@ export class RetainedSession {
   private weboutBytes = 0
   private weboutIdentity: { dev: number; ino: number } | undefined
   private decoder = new StringDecoder('utf8')
-  private ws: WebSocket | undefined
+  private target: RetainedTarget | undefined
   private ended = false
   private endReason: EndReason | undefined
   private idleTimer: NodeJS.Timeout | undefined
@@ -56,10 +67,10 @@ export class RetainedSession {
 
   start(
     ticket: RetainedTicket,
-    ws: WebSocket,
+    target: RetainedTarget,
     onEnd?: () => void
   ): Promise<void> {
-    this.ws = ws
+    this.target = target
     this.onEnd = onEnd
     this.starting = this.startProcess(ticket).catch(() => {
       // Avoid exposing paths or identity data; do not reject the socket handler.
@@ -225,20 +236,35 @@ exit 1
     this.armIdle()
   }
 
-  private send(frame: ServerFrame) {
-    const ws = this.ws
-    if (this.outputBlocked || !ws || ws.readyState !== ws.OPEN) return
-    if (frame.type !== 'ended') this.armIdle()
-    if (
-      ws.bufferedAmount + Buffer.byteLength(JSON.stringify(frame)) >
-      MAX_BUFFER_BYTES
-    ) {
-      this.outputBlocked = true
-      this.finishLater('closed')
+  private send(frame: RetainedFrame) {
+    const target = this.target
+    if (this.outputBlocked || !target) return
+    if (isWebSocketTarget(target)) {
+      if (target.readyState !== target.OPEN) return
+      if (frame.type !== 'ended') this.armIdle()
+      const encoded = JSON.stringify(frame)
+      if (
+        target.bufferedAmount + Buffer.byteLength(encoded) >
+        MAX_BUFFER_BYTES
+      ) {
+        this.outputBlocked = true
+        this.finishLater('closed')
+        return
+      }
+      try {
+        target.send(encoded)
+      } catch {
+        this.outputBlocked = true
+        this.finishLater('closed')
+      }
       return
     }
+    if (frame.type !== 'ended') this.armIdle()
     try {
-      ws.send(JSON.stringify(frame))
+      if (!target.send(frame)) {
+        this.outputBlocked = true
+        this.finishLater('closed')
+      }
     } catch {
       this.outputBlocked = true
       this.finishLater('closed')
@@ -257,7 +283,12 @@ exit 1
 
   /** Read only the snapshot size, in bounded chunks; a single reader owns the offset. */
   private async readWebout() {
-    if (this.outputBlocked || !this.ws || this.ws.readyState !== this.ws.OPEN)
+    if (
+      this.outputBlocked ||
+      !this.target ||
+      (isWebSocketTarget(this.target) &&
+        this.target.readyState !== this.target.OPEN)
+    )
       return
     try {
       const file = await fs.open(this.weboutPath, 'r')
@@ -295,8 +326,9 @@ exit 1
           // arbitrarily large file during teardown.
           if (
             this.outputBlocked ||
-            !this.ws ||
-            this.ws.readyState !== this.ws.OPEN
+            !this.target ||
+            (isWebSocketTarget(this.target) &&
+              this.target.readyState !== this.target.OPEN)
           )
             break
         }
@@ -383,7 +415,7 @@ exit 1
               : {})
         })
         try {
-          this.ws?.close()
+          this.target?.close()
         } catch {
           /* already closed */
         }
@@ -411,7 +443,7 @@ exit 1
           `Retained session teardown failed; inspect folder: ${this.folder}`
         )
         try {
-          this.ws?.close()
+          this.target?.close()
         } catch {
           /* already closed */
         }

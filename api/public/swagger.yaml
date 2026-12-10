@@ -778,6 +778,157 @@ components:
                     description: 'Runtime to retain. Defaults to SAS if omitted.'
             type: object
             additionalProperties: false
+        RetainedRuntime:
+            type: string
+            enum:
+                - sas
+                - js
+        RetainedSessionState:
+            type: string
+            enum:
+                - live
+                - ended
+        RetainedSessionCreated:
+            properties:
+                sessionId:
+                    type: string
+                runtime:
+                    $ref: '#/components/schemas/RetainedRuntime'
+                state:
+                    $ref: '#/components/schemas/RetainedSessionState'
+            required:
+                - sessionId
+                - runtime
+                - state
+            type: object
+            additionalProperties: false
+        CreateRetainedSessionPayload:
+            properties:
+                runtime:
+                    type: string
+                    enum:
+                        - sas
+                        - js
+                    description: 'Runtime to retain: `"sas"` or `"js"`.'
+            required:
+                - runtime
+            type: object
+            additionalProperties: false
+        RetainedSessionRunAccepted:
+            properties:
+                sessionId:
+                    type: string
+                state:
+                    $ref: '#/components/schemas/RetainedSessionState'
+            required:
+                - sessionId
+                - state
+            type: object
+            additionalProperties: false
+        RunRetainedSessionPayload:
+            properties:
+                code:
+                    type: string
+                    description: 'Code to submit directly to the retained session''s stdin.'
+            required:
+                - code
+            type: object
+            additionalProperties: false
+        RetainedSessionOffsets:
+            properties:
+                log:
+                    type: number
+                    format: double
+                print:
+                    type: number
+                    format: double
+                out:
+                    type: number
+                    format: double
+            required:
+                - log
+                - print
+                - out
+            type: object
+            additionalProperties: false
+        RetainedSessionTruncated:
+            properties:
+                log:
+                    type: boolean
+                print:
+                    type: boolean
+                out:
+                    type: boolean
+            required:
+                - log
+                - print
+                - out
+            type: object
+            additionalProperties: false
+        EndReason:
+            type: string
+            enum:
+                - exited
+                - idle
+                - closed
+                - shutdown
+        RetainedSessionOutput:
+            properties:
+                sessionId:
+                    type: string
+                runtime:
+                    $ref: '#/components/schemas/RetainedRuntime'
+                state:
+                    $ref: '#/components/schemas/RetainedSessionState'
+                log:
+                    type: string
+                print:
+                    type: string
+                out:
+                    type: string
+                nextOffsets:
+                    $ref: '#/components/schemas/RetainedSessionOffsets'
+                truncated:
+                    $ref: '#/components/schemas/RetainedSessionTruncated'
+                endReason:
+                    allOf:
+                        -
+                            $ref: '#/components/schemas/EndReason'
+                    nullable: true
+                exitCode:
+                    type: number
+                    format: double
+                    nullable: true
+            required:
+                - sessionId
+                - runtime
+                - state
+                - log
+                - print
+                - out
+                - nextOffsets
+                - truncated
+                - endReason
+                - exitCode
+            type: object
+            additionalProperties: false
+        RetainedSessionDeleted:
+            properties:
+                sessionId:
+                    type: string
+                state:
+                    type: string
+                    enum:
+                        - ended
+                    nullable: false
+                endReason:
+                    $ref: '#/components/schemas/EndReason'
+            required:
+                - sessionId
+                - state
+                - endReason
+            type: object
+            additionalProperties: false
         PublishedApp:
             description: 'What a published app is reported as, on the deploy answer.'
             properties:
@@ -2019,6 +2170,171 @@ paths:
                     application/json:
                         schema:
                             $ref: '#/components/schemas/RetainedSessionTicketPayload'
+    /SASjsApi/code/sessions:
+        post:
+            operationId: CreateRetainedSession
+            responses:
+                '201':
+                    description: Created
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RetainedSessionCreated'
+                '400':
+                    description: 'Unsupported runtime.'
+                '401':
+                    description: Unauthorized
+                '403':
+                    description: 'You are not permitted to run code on this server.'
+                '404':
+                    description: 'Retained sessions are not available on this server.'
+                '503':
+                    description: 'Too many active retained sessions.'
+            description: "Starts a retained SAS or JavaScript session identified by a UUID.\n\nOutput is buffered per stream so REST callers can submit code and fetch\nincremental log, listing, and `_webout` updates on demand using either a\nbearer token or a browser session. The session stays active until it exits,\nis deleted, or reaches the 30-minute inactivity limit."
+            summary: 'Create a retained SAS or JavaScript session'
+            tags:
+                - Code
+            security:
+                -
+                    bearerAuth: []
+            parameters: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateRetainedSessionPayload'
+    '/SASjsApi/code/sessions/{sessionId}/run':
+        post:
+            operationId: RunRetainedSession
+            responses:
+                '202':
+                    description: Accepted
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RetainedSessionRunAccepted'
+                '400':
+                    description: '"code" must be a string.'
+                '401':
+                    description: Unauthorized
+                '403':
+                    description: 'You are not permitted to run code on this server.'
+                '404':
+                    description: 'Retained session not found.'
+                '409':
+                    description: 'Retained session has ended.'
+                '413':
+                    description: 'Code payload is too large.'
+            description: "Submits code directly to the stdin of an active retained session.\n\nReturns immediately once queued; poll `GET /SASjsApi/code/sessions/{sessionId}/output`\nto read log, listing, and `_webout` updates as they arrive."
+            summary: 'Submit code to a retained session'
+            tags:
+                - Code
+            security:
+                -
+                    bearerAuth: []
+            parameters:
+                -
+                    description: 'The UUID returned when the retained session was created'
+                    in: path
+                    name: sessionId
+                    required: true
+                    schema:
+                        type: string
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RunRetainedSessionPayload'
+    '/SASjsApi/code/sessions/{sessionId}/output':
+        get:
+            operationId: GetRetainedSessionOutput
+            responses:
+                '200':
+                    description: Ok
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RetainedSessionOutput'
+                '400':
+                    description: 'Offsets must be non-negative integers.'
+                '401':
+                    description: Unauthorized
+                '403':
+                    description: 'You are not permitted to run code on this server.'
+                '404':
+                    description: 'Retained session not found.'
+            description: "Returns accumulated log, listing, and `_webout` output for a retained\nsession starting at the supplied character offsets.\n\nPass the returned `nextOffsets` on the next poll to fetch only new output.\nEnded sessions remain readable briefly so callers can retrieve final output\nand the end reason."
+            summary: 'Poll output from a retained session'
+            tags:
+                - Code
+            security:
+                -
+                    bearerAuth: []
+            parameters:
+                -
+                    description: 'The UUID returned when the retained session was created'
+                    in: path
+                    name: sessionId
+                    required: true
+                    schema:
+                        type: string
+                -
+                    description: 'Character offset to read from the log buffer (default 0)'
+                    in: query
+                    name: logOffset
+                    required: false
+                    schema:
+                        format: double
+                        type: number
+                -
+                    description: 'Character offset to read from the listing buffer (default 0)'
+                    in: query
+                    name: printOffset
+                    required: false
+                    schema:
+                        format: double
+                        type: number
+                -
+                    description: 'Character offset to read from the `_webout` buffer (default 0)'
+                    in: query
+                    name: outOffset
+                    required: false
+                    schema:
+                        format: double
+                        type: number
+    '/SASjsApi/code/sessions/{sessionId}':
+        delete:
+            operationId: DeleteRetainedSession
+            responses:
+                '200':
+                    description: Ok
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RetainedSessionDeleted'
+                '401':
+                    description: Unauthorized
+                '403':
+                    description: 'You are not permitted to run code on this server.'
+                '404':
+                    description: 'Retained session not found.'
+            description: "Terminates a retained session, reaps its child process, and removes its\nsession folder and buffered output."
+            summary: 'Terminate a retained session'
+            tags:
+                - Code
+            security:
+                -
+                    bearerAuth: []
+            parameters:
+                -
+                    description: 'The UUID returned when the retained session was created'
+                    in: path
+                    name: sessionId
+                    required: true
+                    schema:
+                        type: string
     /SASjsApi/drive/deploy:
         post:
             operationId: Deploy

@@ -1,3 +1,5 @@
 export * from './tickets'
 export * from './RetainedSession'
+export * from './RetainedJavaScriptSession'
+export * from './RetainedSessionStore'
 export * from './RetainedSessionSockets'

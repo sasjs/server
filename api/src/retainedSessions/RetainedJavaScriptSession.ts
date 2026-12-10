@@ -1,7 +1,14 @@
 import { spawn, ChildProcessWithoutNullStreams } from 'child_process'
 import type WebSocket from 'ws'
 import type { RetainedTicket } from './tickets'
-import type { EndReason } from './RetainedSession'
+import type {
+  EndReason,
+  RetainedFrame,
+  RetainedTarget
+} from './RetainedSession'
+
+const isWebSocketTarget = (target: RetainedTarget): target is WebSocket =>
+  typeof (target as WebSocket).readyState === 'number'
 
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000
 const MAX_BUFFER_BYTES = 1024 * 1024
@@ -27,7 +34,7 @@ const KILL_DELAY_MS = 1000
 export class RetainedJavaScriptSession {
   private child: ChildProcessWithoutNullStreams | undefined
   private childClosed: Promise<number | null> | undefined
-  private ws: WebSocket | undefined
+  private target: RetainedTarget | undefined
   private onEnd: (() => void) | undefined
   private starting: Promise<void> | undefined
   private stopping: Promise<void> | undefined
@@ -49,11 +56,11 @@ export class RetainedJavaScriptSession {
 
   start(
     _ticket: RetainedTicket,
-    ws: WebSocket,
+    target: RetainedTarget,
     onEnd?: () => void
   ): Promise<void> {
     if (this.starting) return this.starting
-    this.ws = ws
+    this.target = target
     this.onEnd = onEnd
     this.starting = Promise.resolve()
       .then(() => {
@@ -130,28 +137,40 @@ export class RetainedJavaScriptSession {
     this.armIdle()
   }
 
-  private send(frame: {
-    type: 'log' | 'ended'
-    text?: string
-    reason?: EndReason
-    exitCode?: number
-  }) {
-    const ws = this.ws
-    if (this.outputBlocked || !ws || ws.readyState !== ws.OPEN) return
-    if (frame.type === 'log') this.armIdle()
-    const encoded = JSON.stringify(frame)
-    if (ws.bufferedAmount + Buffer.byteLength(encoded) > MAX_BUFFER_BYTES) {
-      this.outputBlocked = true
-      void this.finish('closed').catch(() => {})
+  private send(frame: RetainedFrame) {
+    const target = this.target
+    if (this.outputBlocked || !target) return
+    if (isWebSocketTarget(target)) {
+      if (target.readyState !== target.OPEN) return
+      if (frame.type === 'log') this.armIdle()
+      const encoded = JSON.stringify(frame)
+      if (
+        target.bufferedAmount + Buffer.byteLength(encoded) >
+        MAX_BUFFER_BYTES
+      ) {
+        this.outputBlocked = true
+        void this.finish('closed').catch(() => {})
+        return
+      }
+      try {
+        target.send(encoded, (error) => {
+          if (error) {
+            this.outputBlocked = true
+            void this.finish('closed').catch(() => {})
+          }
+        })
+      } catch {
+        this.outputBlocked = true
+        void this.finish('closed').catch(() => {})
+      }
       return
     }
+    if (frame.type === 'log') this.armIdle()
     try {
-      ws.send(encoded, (error) => {
-        if (error) {
-          this.outputBlocked = true
-          void this.finish('closed').catch(() => {})
-        }
-      })
+      if (!target.send(frame)) {
+        this.outputBlocked = true
+        void this.finish('closed').catch(() => {})
+      }
     } catch {
       this.outputBlocked = true
       void this.finish('closed').catch(() => {})
@@ -223,7 +242,9 @@ export class RetainedJavaScriptSession {
         child?.stdout.destroy()
         child?.stderr.destroy()
         try {
-          this.ws?.terminate()
+          if (this.target && isWebSocketTarget(this.target))
+            this.target.terminate()
+          else this.target?.close()
         } catch {
           /* already closed */
         }
@@ -242,7 +263,7 @@ export class RetainedJavaScriptSession {
             : {})
       })
       try {
-        this.ws?.close()
+        this.target?.close()
       } catch {
         /* already closed */
       }

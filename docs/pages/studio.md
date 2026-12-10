@@ -72,6 +72,8 @@ A session also ends after **30 minutes of inactivity**: no code submitted and no
 
 Server-mode live sessions recheck login, user and execute permission approximately every five seconds after a completed check, as well as for each submission. Revocation or an authorization-store error closes the connection and stops its process; a check stalled for 15 seconds also closes it. This is not atomic revocation: output or an already-authorized submission can run until a check observes the change, and checks across the session and permission stores can race with changes. When another component also registers an upgrade listener, it must reject its own unmatched paths; Node provides no way for this handler to know whether another listener claimed a socket.
 
+API clients can also drive retained sessions directly over HTTP with a bearer token or session cookie: `POST /SASjsApi/code/sessions` creates a session and returns a `sessionId` UUID, `POST /SASjsApi/code/sessions/{sessionId}/run` writes code to stdin, `GET /SASjsApi/code/sessions/{sessionId}/output` returns buffered log, listing and `_webout` slices from optional character offsets (`logOffset`, `printOffset`, `outOffset`), and `DELETE /SASjsApi/code/sessions/{sessionId}` terminates it. Each session is bound to the user who created it and shares the same 30-minute inactivity timeout.
+
 ## SAS specific
 
 In a retained SAS session, WORK tables, macro variables, librefs and options remain available to subsequent submissions. The server does not automatically update `_program` for each retained submission; set it explicitly in your SAS code if needed. The log appends as output arrives, with listing and `_webout` shown separately. An ERROR or ABORT in the log alone does not end the session.
