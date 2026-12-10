@@ -82,6 +82,8 @@ describe('stp', () => {
   describe('execute', () => {
     describe('get', () => {
       describe('with runtime js', () => {
+        const testFilesFolder = `test-stp-${generateTimestamp()}`
+
         beforeAll(() => {
           process.runTimes = [RunTimeType.JS]
         })
@@ -110,6 +112,8 @@ describe('stp', () => {
       })
 
       describe('with runtime py', () => {
+        const testFilesFolder = `test-stp-${generateTimestamp()}`
+
         beforeAll(() => {
           process.runTimes = [RunTimeType.PY]
         })

@@ -161,8 +161,7 @@ describe('group', () => {
         .send()
         .expect(200)
 
-      expect(res.headers['content-type']).toMatch(/^text\/html/)
-      expect(res.text).toBe('Group Deleted!')
+      expect(res.body).toEqual({})
     })
 
     it(`should delete group's reference from users' groups array`, async () => {

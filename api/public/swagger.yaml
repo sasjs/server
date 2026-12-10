@@ -1311,6 +1311,20 @@ components:
                 - description
             type: object
             additionalProperties: false
+        DeleteResult:
+            properties:
+                acknowledged:
+                    type: boolean
+                    description: 'Indicates whether this write result was acknowledged. If not, then all other members of this result will be undefined.'
+                deletedCount:
+                    type: number
+                    format: double
+                    description: 'The number of documents that were deleted'
+            required:
+                - acknowledged
+                - deletedCount
+            type: object
+            additionalProperties: false
         ModeType:
             enum:
                 - server
@@ -3237,9 +3251,9 @@ paths:
                 '200':
                     description: Ok
                     content:
-                        text/html:
+                        application/json:
                             schema:
-                                type: string
+                                $ref: '#/components/schemas/DeleteResult'
                 '401':
                     description: 'Admin account required'
                 '404':

@@ -8,8 +8,7 @@ import {
   Get,
   Post,
   Delete,
-  Body,
-  Produces
+  Body
 } from 'tsoa'
 
 import Group, { GroupPayload, PUBLIC_GROUP_NAME } from '../model/Group'
@@ -26,6 +25,13 @@ export interface GroupResponse {
 export interface GroupDetailsResponse extends GroupResponse {
   isActive: boolean
   users: UserResponse[]
+}
+
+export interface DeleteResult {
+  /** Indicates whether this write result was acknowledged. If not, then all other members of this result will be undefined. */
+  acknowledged: boolean
+  /** The number of documents that were deleted */
+  deletedCount: number
 }
 
 interface GetGroupBy {
@@ -195,11 +201,10 @@ export class GroupController {
    * @param uid The group's identifier
    * @example uid "12ByteString"
    */
-  @Produces('text/html')
   @Response(401, 'Admin account required')
   @Response(404, 'Group not found.')
   @Delete('{uid}')
-  public async deleteGroup(@Path() uid: string): Promise<string> {
+  public async deleteGroup(@Path() uid: string): Promise<DeleteResult> {
     const group = await Group.findOne({ _id: uid })
     if (!group)
       throw {
@@ -208,8 +213,7 @@ export class GroupController {
         message: 'Group not found.'
       }
 
-    await group.deleteOne()
-    return 'Group Deleted!'
+    return await group.deleteOne()
   }
 }
 

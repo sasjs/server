@@ -9,7 +9,7 @@ import { randomBytes } from 'crypto'
 
 import Group, { IGroupDocument } from '../../model/Group'
 import User, { IUserDocument } from '../../model/User'
-import { AuthProviderType } from '../../utils/verifyEnvVariables'
+import { AuthProviderType } from '../../utils'
 
 /**
  * The five store methods a directory import needs, over Mongoose.

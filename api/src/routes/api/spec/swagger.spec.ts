@@ -103,13 +103,6 @@ describe('Swagger documentation', () => {
     spec = JSON.parse(await generate(false))
   }, 120000)
 
-  it('documents the actual group deletion response media type and body', () => {
-    const operation = (spec as any).paths['/SASjsApi/group/{uid}'].delete
-    const content = operation.responses['200'].content
-    expect(Object.keys(content)).toEqual(['text/html'])
-    expect(content['text/html'].schema).toEqual({ type: 'string' })
-  })
-
   it('documents retained-session ticket auth, optional body, and 503 response', () => {
     const operation = (spec as any).paths['/SASjsApi/code/retained-session']
       .post

@@ -1,8 +1,6 @@
 module.exports = {
   preset: 'ts-jest/presets/js-with-ts',
   testEnvironment: 'node',
-  // Test-only workaround for mongodb NODE-7832; keep the real driver and DB.
-  resolver: '<rootDir>/scripts/jest-mongodb-resolver.cjs',
   // FIXME: improve test coverage and uncomment below lines
   // coverageThreshold: {
   //   global: {

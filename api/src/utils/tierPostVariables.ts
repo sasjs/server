@@ -4,6 +4,7 @@ import { Request } from 'express'
 export const tierProgramRequest = Symbol('tierProgramRequest')
 export const viyaWebJobRequest = Symbol('viyaWebJobRequest')
 export const viyaWebDefinition = Symbol('viyaWebDefinition')
+export const viyaWebTask = Symbol('viyaWebTask')
 
 /** Merge body fields into query variables without creating case-only aliases. */
 export const mergeTierPostVariables = (

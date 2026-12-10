@@ -10,7 +10,8 @@ import {
 import { SessionState } from '../../types'
 import {
   viyaWebJobRequest,
-  viyaWebDefinition
+  viyaWebDefinition,
+  viyaWebTask
 } from '../../utils/tierPostVariables'
 import { persistedDefinition } from '../../routes/viya/persistedDefinition'
 import { resolveDrivePath } from './nodeDriveStore'
@@ -90,6 +91,29 @@ export class FileUploadController {
       } catch {
         return res.status(401).send('Definition access denied.')
       }
+    }
+
+    if ((req as any)[viyaWebTask]) {
+      if (registered)
+        return res.status(400).send('Unsupported Viya web-job request.')
+      const params = new URLSearchParams(req.url.split('?')[1] ?? '')
+      const programs = Array.from(params.entries()).filter(
+        ([name]) => name.toLowerCase() === '_program'
+      )
+      const selector = programs.length === 1 ? programs[0][1] : ''
+      const jobs = registry()
+      const target = Object.prototype.hasOwnProperty.call(jobs, selector)
+        ? jobs[selector]
+        : undefined
+      if (!target) return res.status(400).send('Unregistered local JS job.')
+      try {
+        resolveDrivePath(target)
+      } catch {
+        return res.status(400).send('Unregistered local JS job.')
+      }
+      ;(req as any)[viyaWebTask] = { selector }
+      params.set('_program', target)
+      req.url = `/execute?${params.toString()}`
     }
 
     const { error: errQ, value: query } = executeProgramRawValidation(req.query)

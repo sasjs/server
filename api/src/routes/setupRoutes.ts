@@ -9,7 +9,8 @@ import { normalizeTierQuery } from '../utils/tierQuery'
 import {
   tierProgramRequest,
   viyaWebJobRequest,
-  viyaWebDefinition
+  viyaWebDefinition,
+  viyaWebTask
 } from '../utils/tierPostVariables'
 import { localJesEnabled, localJesRouter } from './viya/localJes'
 import { emulatedHeaders } from '@sasjs/api'
@@ -149,12 +150,23 @@ export const setupRoutes = (app: Express) => {
         )
         const params = new URLSearchParams(search)
         let unsupported = false
+        const taskValues = Array.from(params.entries())
+          .filter(([name]) => name.toLowerCase() === '_executiontasks')
+          .map(([, value]) => value)
+        const task =
+          taskValues.length === 1 &&
+          taskValues[0] === 'true' &&
+          localJesEnabled()
+        if (taskValues.length && !task) unsupported = true
+        if (task) (req as any)[viyaWebTask] = true
         params.forEach((value, name) => {
           const key = name.toLowerCase()
           if (
-            ['_job', '_executiontasks', '_form', '_prompts'].includes(key) ||
+            ['_job', '_form', '_prompts'].includes(key) ||
             (key === '_action' && value.toLowerCase() !== 'execute') ||
-            (key === '_debug' && viyaWebDebugRefused(value))
+            (key === '_debug' &&
+              !(task && value === '128') &&
+              viyaWebDebugRefused(value))
           )
             unsupported = true
         })
@@ -176,6 +188,8 @@ export const setupRoutes = (app: Express) => {
         return apiRouter(req, res, (error?: unknown) => {
           delete (req as any)[tierProgramRequest]
           delete (req as any)[viyaWebJobRequest]
+          delete (req as any)[viyaWebDefinition]
+          delete (req as any)[viyaWebTask]
           req.url = url
           req.baseUrl = baseUrl
 
