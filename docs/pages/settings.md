@@ -65,7 +65,7 @@ For example, add `"/fixture/job":"/fixture/twin.js"` to the existing `LOCAL_VIYA
 
 Compute job clients requesting `SYSJOBID` receive `mock-<session UUID>` in this desktop mock. It is a synthetic identifier, not a SAS process ID; the CLI may nevertheless label it as a PID. Other session variables remain unsupported.
 
-Uploaded tables and completed JES outputs are held in bounded process memory for up to 15 minutes and are lost on restart. This runs trusted JS code with server privileges and is intended for a single trusted user on a local, non-exposed server. Existing multipart file uploads remain on the normal file route; JSON-typed raw uploads to `/files/files` are reserved for this mock when enabled. Configure the target explicitly with one of the advertised contexts (`SASjs Mock context`, `sasjs cli compute context`, or `Compute Reusable`); the adapter's default is `SAS Job Execution compute context` and does not match.
+Uploaded tables and completed JES outputs are held in bounded process memory for up to 15 minutes and are lost on restart. This runs trusted JS code with server privileges and is intended for a single trusted user on a local, non-exposed server. Existing multipart file uploads remain on the normal file route; JSON-typed raw uploads to `/files/files` are reserved for this mock when enabled. The estate advertises several contexts (`SASjs Mock context`, `sasjs cli compute context`, `Compute Reusable`, and `SAS Job Execution compute context`); the last is the adapter's own default, so a target that names no `contextName` runs here as it would on a real estate.
 
 ### ADMIN_PASSWORD_INITIAL
 
