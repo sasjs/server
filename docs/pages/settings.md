@@ -39,6 +39,8 @@ LOCAL_VIYA_JS_JOBS='{"/Public/app/demo/services/common/appinit":"/Public/app/dem
 
 `EMULATE_VIYA` is a startup setting: restart the server to change the mounted emulation routes; changing the environment of a running process is not supported.
 
+A key is a Drive path and a value is a Drive path to a `.js` file. Both must match `^/(?:[\w.-]+/)*[\w.-]+$`, the value with a `.js` suffix, and neither may contain a `.` or `..` segment. An entry that does not is dropped without a warning, so a mistyped key and an unregistered selector are indistinguishable from the client - the request is simply refused. Check the mapping after editing it rather than debugging the fixture.
+
 **Compute mock platform requirement:** registered JS twins in Compute mode require Linux with accessible `/proc/self/fd`. They fail closed when procfs is missing or inaccessible; Windows and macOS Compute mocks are not supported. This requirement is for the local Compute mock, not a claim about SAS Compute.
 
 Only registered JS files are executed; this is not SAS or a Viya deployment. The local-only JES subset supports adapter discovery, uploads, submission, state, result and log. In Compute mode the server publishes a mock definition token and requires an exact match to the registered selector and code unless submitted code contains the registered JS trigger described below. Submitted SAS is never executed. Setting this mapping therefore replaces the usual SAS Compute execution path in this desktop mock; the existing SAS Compute path is unchanged when it is disabled.
@@ -57,7 +59,7 @@ In the trusted loopback desktop JS-only Compute mock, submitted code can start w
 /* SASJS_MOCK: /fixture/job */
 ```
 
-For example, add `"/fixture/job":"/fixture/twin.js"` to the existing `LOCAL_VIYA_JS_JOBS` mapping and place the JS file at that path on SASjs Drive. The server runs the JS twin using the request's variables and uploads, so its output can depend on the input. The submitted SAS is not executed. The twin can use the `SASJS_MOCK_OUTCOME` directive described above to choose a synthetic state and condition code; a JS runtime failure takes precedence. Unknown selectors are refused. This is a local test fixture, not evidence of SAS execution. If `LOCAL_VIYA_SCRIPT_MOCKS` is set, its exact-code registry takes precedence, including refusals.
+For example, add `"/fixture/job":"/fixture/twin.js"` to the existing `LOCAL_VIYA_JS_JOBS` mapping and place the JS file at that path on SASjs Drive. The header is honoured only when the server is in desktop mode, the caller is on loopback, and `RUN_TIMES` lists **only** `js` - adding a second runtime disables the header entirely and the request falls through to code matching, where it is refused. The server runs the JS twin using the request's variables and uploads, so its output can depend on the input. The submitted SAS is not executed. The twin can use the `SASJS_MOCK_OUTCOME` directive described above to choose a synthetic state and condition code; a JS runtime failure takes precedence. Unknown selectors are refused. This is a local test fixture, not evidence of SAS execution. If `LOCAL_VIYA_SCRIPT_MOCKS` is set, its exact-code registry takes precedence, including refusals.
 
 Compute job clients requesting `SYSJOBID` receive `mock-<session UUID>` in this desktop mock. It is a synthetic identifier, not a SAS process ID; the CLI may nevertheless label it as a PID. Other session variables remain unsupported.
 
@@ -228,7 +230,7 @@ See also:
 
 ### EMULATE_VIYA
 
-Answers the Viya APIs an application built for `serverType=SASVIYA` calls - `/compute`, `/folders`, `/files`, `/identities` and `/types` - from an emulated estate, so such an application runs against this server with no Viya instance behind it.
+Answers the Viya APIs an application built for `serverType=SASVIYA` calls - `/compute`, `/folders`, `/files`, `/jobDefinitions`, `/identities` and `/types` - from an emulated estate, so such an application runs against this server with no Viya instance behind it.
 
 What is emulated and what is real is worth knowing:
 
