@@ -128,9 +128,13 @@ export const executeLocalCompute = async (
     }
     throw new Error('Unregistered local script mock.')
   }
-  // A first-line SAS comment selects an existing trusted registry entry. The
-  // submitted SAS is never executed; _program remains ordinary request data.
-  const header = /^ *\/\* SASJS_MOCK: ([^\r\n]*?) \*\/(?:\r?\n|$)/.exec(code)
+  // A SAS comment on a line of its own selects an existing trusted registry
+  // entry. Position cannot be part of the contract: a client that compiles a
+  // program before submitting moves the directive down the file, and the
+  // compiler drops comments that precede the first statement, so the entry
+  // point that survives is one further down. The submitted SAS is never
+  // executed; _program remains ordinary request data.
+  const header = /^ *\/\* SASJS_MOCK: ([^\r\n]*?) \*\/ *$/m.exec(code)
   const useHeader =
     header &&
     process.env.MODE === 'desktop' &&

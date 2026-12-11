@@ -77,12 +77,38 @@ test('first-line SAS comment selects a registered JS twin with dynamic input', a
       value: 'crlf'
     })
     expect(crlf).toMatchObject({ state: 'warning', jobConditionCode: 4 })
+    // Position is not part of the contract: a client that compiles before
+    // submitting cannot keep the directive first, because the compiler drops
+    // comments that precede the first statement and keeps the ones that follow.
+    for (const [name, program] of [
+      ['second line', '/* other */\n/* SASJS_MOCK: /fixture/job */\n%abort;'],
+      [
+        'after the program',
+        'data;\n  do x=1 to 100;\n  output;\n  end;\nrun;\n/* SASJS_MOCK: /fixture/job */\n'
+      ],
+      ['later line, CRLF', '%abort;\r\n/* SASJS_MOCK: /fixture/job */\r\n'],
+      ['indented', '  /* SASJS_MOCK: /fixture/job */  \n%abort;']
+    ] as const) {
+      const moved = await run(program, {
+        _program: '/other/data',
+        value: name
+      })
+      expect(moved).toMatchObject({
+        state: 'warning',
+        jobConditionCode: 4,
+        webout: JSON.stringify({ value: name, program: '/other/data' })
+      })
+    }
     const code = '/* SASJS_MOCK: /fixture/job */\n%abort;'
     for (const invalid of [
       '/* SASJS_MOCK: /fixture/missing */\n%abort;',
       '/* SASJS_MOCK: constructor */\n%abort;',
       '/* SASJS_MOCK: /fixture/../job */\n%abort;',
-      '/* other */\n' + code,
+      // the first directive is the one that is selected
+      '/* SASJS_MOCK: /fixture/missing */\n/* SASJS_MOCK: /fixture/job */\n%abort;',
+      // no directive at all
+      '%abort;',
+      // a comment with anything after it on the same line is not a directive
       '/* SASJS_MOCK: /fixture/job */ trailing\n%abort;'
     ])
       await expect(run(invalid, { _program: '/fixture/job' })).rejects.toThrow()
