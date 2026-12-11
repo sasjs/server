@@ -8,7 +8,7 @@ import { viyaServices } from '../services'
 import { localComputeCode } from '../localJes'
 import { ExecutionController } from '../../../controllers/internal'
 
-test('first-line SAS comment selects a registered JS twin with dynamic input', async () => {
+test('a SAS comment on its own line selects a registered JS twin with dynamic input', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'comment-twin-'))
   const saved = {
     root: process.sasjsRoot,
