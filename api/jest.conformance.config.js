@@ -17,6 +17,11 @@ module.exports = {
   preset: 'ts-jest/presets/js-with-ts',
   testEnvironment: 'node',
   testMatch: ['<rootDir>/src/conformance/**/*.spec.ts'],
+  // Measured the same way as the unit suite, so the two numbers are comparable,
+  // and written beside it rather than over it: this run is a different set of
+  // tests reaching the same source, not a replacement for the unit report.
+  collectCoverageFrom: ['src/**/{!(index),}.ts'],
+  coverageDirectory: 'coverage-conformance',
   setupFiles: ['<rootDir>/src/setupEnv.ts'],
   testTimeout: 180000,
   maxWorkers: 1
