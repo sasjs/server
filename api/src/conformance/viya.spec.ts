@@ -507,7 +507,11 @@ describe('a Viya client against the emulated estate', () => {
 
   it.each([
     [cliContext, cliContextId],
-    [reusableContext, reusableContextId]
+    [reusableContext, reusableContextId],
+    // The name a client asks for when its config names none: an estate without
+    // it answers that client's first call "not found", and its session manager
+    // then waits for a context that never arrives.
+    [defaultContext, defaultContextId]
   ])('opens an authenticated session in %s', async (contextName, contextId) => {
     const selected = await client.getComputeContextByName(
       contextName,
