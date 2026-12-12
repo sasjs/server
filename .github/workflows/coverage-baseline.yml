@@ -1,0 +1,51 @@
+name: Coverage baseline
+
+# Publishes the coverage a pull request is measured against: it runs on every push
+# to main, so the baseline is the tree the next pull request is diffed against,
+# and on demand, so it can be refreshed after a failed run.
+#
+# The pipeline is sasjs/release's reusable workflow - the checkout, the node
+# setup, the artifact name and its 90-day retention live there once, rather than
+# in a copy per repository. This file states the build and keeps the concurrency,
+# which a called workflow cannot be given.
+#
+# The comparison is `sasjs-release --coverage-ratchet`, run by
+# .github/workflows/build.yml against this artifact.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Deliberately not cancel-in-progress: a baseline is per commit, and a pull
+  # request based on that commit needs it after a newer commit on main has
+  # landed. Cancelling the older run would leave that commit with no baseline at
+  # all, which is worse than running two suites a few minutes apart.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  baseline:
+    # v0.19.1: the merge commit, since a tag is not a pin and the action-pins
+    # check demands one for every external `uses:`
+    uses: sasjs/release/.github/workflows/coverage-baseline.yml@50aa817d263594d824d20af3498ea593352c78d2 # v0.19.1
+    with:
+      # required: the toolchain the head summary is measured with has to match
+      runs-on: ubuntu-22.04
+      node-version: 22
+      # the api is the package under test; the root manifest is the release tool
+      install-command: npm ci --ignore-scripts --prefix api
+      # mongodb-memory-server's postinstall pre-download is suppressed by
+      # api/.npmrc, so the binary is fetched here rather than inside the first
+      # spec's hook timeout
+      setup-command: >-
+        cd api && node -e "require('mongodb-memory-server').MongoMemoryServer.create().then(s => s.stop()).then(() => console.log('mongod cached'))"
+      # `npm test` also creates the directories the suite assumes and declares
+      # the secrets it reads; the extra flag puts the summary where the reusable
+      # workflow expects it
+      test-command: cd api && npm test -- --coverageDirectory=../coverage
+      timeout-minutes: 30

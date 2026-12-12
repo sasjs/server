@@ -15,6 +15,9 @@ module.exports = {
       lines: 61
     }
   },
+  // `json-summary` is what `sasjs-release --coverage-ratchet` reads; `text` is
+  // what a person reads in the log.
+  coverageReporters: ['json-summary', 'text'],
   collectCoverageFrom: ['src/**/{!(index),}.ts'],
   // the suite declares the listener it assumes, see src/setupEnv.ts
   setupFiles: ['<rootDir>/src/setupEnv.ts'],

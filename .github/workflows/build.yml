@@ -138,10 +138,17 @@ jobs:
 
   build-api:
     runs-on: ubuntu-22.04
+    # The coverage ratchet compares like with like: a percentage belongs to the
+    # toolchain that computed it, so the head is measured on 22 as the baseline
+    # is, and the tests also run on the current LTS without coverage.
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
 
     strategy:
       matrix:
-        node-version: [lts/*]
+        node-version: [22, lts/*]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -177,6 +184,118 @@ jobs:
           SAS_PATH: '/some/path/to/sas'
           NODE_PATH: '/some/path/to/node'
 
+      - name: Find the coverage baseline
+        id: coverage-baseline
+        if: matrix.node-version == 22 && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # The baseline this pull request is measured against, chosen in this
+          # order and never by "whatever is newest":
+          #
+          # 1. the run for the base commit itself - the tree the pull request is
+          #    diffed against;
+          # 2. a commit the base commit descends from, when the base commit has no
+          #    run of its own (a stacked pull request, or a baseline that has not
+          #    finished). An ancestor is a tree this pull request extends, so the
+          #    comparison cannot invent a pass out of someone else's later work;
+          # 3. nothing - the job fails.
+          #
+          # Listed by workflow, not by artifact name, and `|| true` because this
+          # endpoint 404s until the workflow exists on the default branch - which
+          # is exactly the state of the pull request that introduces it.
+          runs=$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/coverage-baseline.yml/runs?per_page=100" \
+            --jq '.workflow_runs[] | select(.conclusion == "success") | "\(.head_sha) \(.id)"' \
+            2>/dev/null || true)
+
+          run_id=$(echo "$runs" | awk -v sha="$BASE_SHA" '$1 == sha { print $2 }' | head -1)
+          source="the baseline published for the base commit ${BASE_SHA}"
+          missing=fail
+
+          if [ -z "$run_id" ]; then
+            for candidate in $(echo "$runs" | awk '{ print $1 }'); do
+              status=$(gh api \
+                "repos/${GITHUB_REPOSITORY}/compare/${candidate}...${BASE_SHA}" \
+                --jq '.status' 2>/dev/null || true)
+              if [ "$status" = "ahead" ] || [ "$status" = "identical" ]; then
+                run_id=$(echo "$runs" | awk -v sha="$candidate" '$1 == sha { print $2 }' | head -1)
+                source="the baseline published for ${candidate}, the newest commit the base commit ${BASE_SHA} descends from"
+                echo "::warning::No baseline was published for the base commit ${BASE_SHA}. Comparing against ${candidate}."
+                break
+              fi
+            done
+          fi
+
+          if [ -z "$run_id" ]; then
+            probe=$(gh api --include \
+              "repos/${GITHUB_REPOSITORY}/contents/.github/workflows/coverage-baseline.yml?ref=${BASE_SHA}" \
+              2>/dev/null || true)
+            status=$(printf '%s\n' "$probe" | awk 'NR == 1 { print $2 }')
+
+            if [ "$status" = "404" ]; then
+              missing=skip
+              echo "::warning::The base commit ${BASE_SHA} predates the coverage-baseline workflow, so there is nothing to compare against."
+            fi
+          fi
+
+          echo "run-id=${run_id}" >> "$GITHUB_OUTPUT"
+          echo "source=${source}" >> "$GITHUB_OUTPUT"
+          echo "missing=${missing}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the coverage baseline
+        # fails the job when there is nothing to download: a missing baseline is a
+        # broken gate, and the step that notices should be this one rather than a
+        # green tick with a warning buried in the log
+        if: matrix.node-version == 22 && steps.coverage-baseline.outputs.run-id != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          gh run download ${{ steps.coverage-baseline.outputs.run-id }}
+          --name coverage-summary
+          --dir coverage-base
+
+      - name: Ratchet the coverage
+        id: ratchet
+        # continue-on-error so the comment below is posted either way; the
+        # "Fail on a coverage regression" step turns the outcome into the job's
+        # result.
+        continue-on-error: true
+        if: matrix.node-version == 22 && github.event_name == 'pull_request'
+        run: >-
+          npm run release -- --coverage-ratchet
+          --coverage-head api/coverage/coverage-summary.json
+          --coverage-base coverage-base/coverage-summary.json
+          --coverage-markdown coverage-comment.md
+          --coverage-missing-baseline ${{ steps.coverage-baseline.outputs.missing }}
+          --coverage-note "Compared against ${{ steps.coverage-baseline.outputs.source }}."
+
+      - name: Report the coverage
+        # one comment per pull request, edited in place on each push
+        if: matrix.node-version == 22 && hashFiles('coverage-comment.md') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          existing=$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments?per_page=100" \
+            --jq '.[] | select(.body | startswith("<!-- coverage-ratchet -->")) | .id' | head -1)
+
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${existing}" \
+              -f body="$(cat coverage-comment.md)" > /dev/null
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+              -f body="$(cat coverage-comment.md)" > /dev/null
+          fi
+
+      - name: Fail on a coverage regression
+        if: matrix.node-version == 22 && steps.ratchet.outcome != 'success'
+        run: |
+          echo "::error::The coverage ratchet did not pass - see the coverage comment."
+          exit 1
+
       - name: Install the CLI, which the conformance run drives as a process
         # Installed into its own prefix rather than declared as a dependency, for
         # two measured reasons. Declared, the CLI's tree re-resolves `@emnapi`
@@ -189,6 +308,7 @@ jobs:
         run: npm install --prefix "$RUNNER_TEMP/conformance-cli" --ignore-scripts @sasjs/cli@8.0.5
 
       - name: 'Run the conformance run (no engine: the execution leg is skipped)'
+        if: matrix.node-version == 22
         # The emulator's own specs assert what this server answers; this one
         # drives @sasjs/adapter over a socket, which is the only thing that says
         # a client can read those answers. It needs no browser and no engine -
@@ -218,7 +338,7 @@ jobs:
       # the run rather than as a gate: it measures a different set of tests, and
       # the floor that fails a build stays the one in api/jest.config.js.
       - name: 'Publish the conformance coverage'
-        if: always()
+        if: always() && matrix.node-version == 22
         working-directory: ./api
         run: |
           {
