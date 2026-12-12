@@ -161,6 +161,11 @@ jobs:
         working-directory: ./api
         run: npm ci
 
+      - name: Install the release tool
+        # `sasjs-release` is a devDependency of the root manifest - the ratchet
+        # runs it from here - and the api install above does not provide it.
+        run: npm ci --ignore-scripts
+
       - name: Warm mongod binary for tests
         # ignore-scripts=true (api/.npmrc) suppresses mongodb-memory-server's
         # postinstall pre-download; without this step the first spec's
