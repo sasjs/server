@@ -196,7 +196,11 @@ jobs:
         # reported as SKIPPED rather than claimed as a pass - which is why it
         # belongs beside the unit suite rather than in the e2e job.
         working-directory: ./api
-        run: npm run test:conformance
+        # `pipefail`, so a failing run stays a failing step: the summary below
+        # reads the same output, and reading it must not swallow the exit code.
+        run: |
+          set -o pipefail
+          npm run test:conformance 2>&1 | tee conformance-coverage.log
         env:
           CI: true
           MODE: 'server'
@@ -208,6 +212,26 @@ jobs:
           SAS_PATH: '/some/path/to/sas'
           NODE_PATH: '/some/path/to/node'
           SASJS_CLI_ENTRY: ${{ runner.temp }}/conformance-cli/node_modules/@sasjs/cli/build/index.js
+
+      # The conformance run is excluded from the unit suite's coverage report, so
+      # without this its reach over the same source is invisible. Published on
+      # the run rather than as a gate: it measures a different set of tests, and
+      # the floor that fails a build stays the one in api/jest.config.js.
+      - name: 'Publish the conformance coverage'
+        if: always()
+        working-directory: ./api
+        run: |
+          {
+            echo '### Conformance coverage (a client driving the estate)'
+            echo ''
+            echo '```'
+            if [ -f conformance-coverage.log ]; then
+              sed -n '/^File .*% Stmts/,/^All files/p' conformance-coverage.log || true
+            else
+              echo 'the run produced no coverage output'
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build Package
         working-directory: ./api
