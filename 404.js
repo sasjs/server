@@ -211,7 +211,7 @@
   }
 
   navigator.serviceWorker
-    .register('/sw.js?v=94edcbb086', {
+    .register('/sw.js?v=8874508d41', {
       updateViaCache: 'none'
     })
     .then(function (reg) {
