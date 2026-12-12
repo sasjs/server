@@ -110,10 +110,13 @@ const runCli = (args: string[], options: { cwd: string; home: string }) =>
 const mockContext = 'SASjs Mock context'
 const cliContext = 'sasjs cli compute context'
 const reusableContext = 'Compute Reusable'
+// Viya's own default: the name a client asks for when its config names none.
+const defaultContext = 'SAS Job Execution compute context'
 // Published context IDs remain stable when another context is added.
 const originalContextId = '4d31eb83-6f67-4501-aa9f-5a7b797b2399'
 const cliContextId = '26346334-d5c9-4bae-a3f2-c2fc5266b956'
 const reusableContextId = 'd46db4f1-7a28-4f13-ab4b-aa292e9e782b'
+const defaultContextId = 'a67e4716-8420-489c-ad4c-81cee9e98654'
 
 /** The public client the CLI signs in with, and the account a caller uses. */
 const clientId = 'sas.cli'
@@ -399,14 +402,16 @@ describe('a Viya client against the emulated estate', () => {
     expect(contexts.map((context) => context.name)).toEqual([
       mockContext,
       cliContext,
-      reusableContext
+      reusableContext,
+      defaultContext
     ])
     expect(contexts.map((context) => context.id)).toEqual([
       originalContextId,
       cliContextId,
-      reusableContextId
+      reusableContextId,
+      defaultContextId
     ])
-    expect(new Set(contexts.map((context) => context.id)).size).toBe(3)
+    expect(new Set(contexts.map((context) => context.id)).size).toBe(4)
     for (const context of contexts) {
       const selected = await client.getComputeContextByName(
         context.name,
@@ -415,11 +420,16 @@ describe('a Viya client against the emulated estate', () => {
       expect(selected.id).toBe(context.id)
       expect(selected.name).toBe(context.name)
     }
+    // The default a client asks for when its config names none is here, so a
+    // client that names nothing runs; a name the estate really lacks still
+    // refuses rather than being invented.
+    const byDefault = await client.getComputeContextByName(
+      defaultContext,
+      tokens.access_token
+    )
+    expect(byDefault.id).toBe(defaultContextId)
     await expect(
-      client.getComputeContextByName(
-        'SAS Job Execution compute context',
-        tokens.access_token
-      )
+      client.getComputeContextByName('Some other context', tokens.access_token)
     ).rejects.toThrow('was not found')
   })
 
