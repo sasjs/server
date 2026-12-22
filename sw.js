@@ -36,9 +36,9 @@
  * activity, and the browser's answers to questions a server asks its process.
  */
 // viya-jobs-version: d751713988987e9331980363e24189ce
-importScripts('host/runtime-core.js?v=7a3f357a9e')
-importScripts('host/api-browser.js?v=7a3f357a9e')
-importScripts('host/lint-browser.js?v=7a3f357a9e')
+importScripts('host/runtime-core.js?v=43c630f88b')
+importScripts('host/api-browser.js?v=43c630f88b')
+importScripts('host/lint-browser.js?v=43c630f88b')
 
 const R = self.SASjsMockRuntime
 
@@ -1093,7 +1093,7 @@ const adminReports = {
     const total = Number(heap.jsHeapSizeLimit || deviceBytes || 0)
     const used = Number(heap.usedJSHeapSize || 0)
     return {
-      build: { version: "v8.22.1-4-ge90d4a63", gitHash: "e90d4a63", buildDate: "2026-12-21T13:11:15.454Z" },
+      build: { version: "v8.22.1-4-ge90d4a63", gitHash: "e90d4a63", buildDate: "2026-12-22T12:48:44.119Z" },
       server: {
         // a page is not a process: the fields exist so a diagnostics screen
         // renders, and their values describe this worker rather than inventing
