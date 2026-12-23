@@ -658,7 +658,7 @@
 <li>Delete the dummy file in the autoexec, then loop until the "real" program appears</li>
 </ol>
 <p>The actual SAS code used for this:</p>
-<div class="language-sas highlight"><pre><span></span><code><span id="__span-0-1"><a href="#__codelineno-0-1" id="__codelineno-0-1" name="__codelineno-0-1"></a>data <span class="kc">_null_</span>;
+<div class="language-sas highlight"><pre><span></span><code><span id="__span-0-1"><a href="#__codelineno-0-1" id="__codelineno-0-1" name="__codelineno-0-1"></a><span class="kr">data </span><span class="kc">_null_</span>;
 </span><span id="__span-0-2"><a href="#__codelineno-0-2" id="__codelineno-0-2" name="__codelineno-0-2"></a>  <span class="c">/* remove the dummy SYSIN */</span>
 </span><span id="__span-0-3"><a href="#__codelineno-0-3" id="__codelineno-0-3" name="__codelineno-0-3"></a>  <span class="k">length</span> fname $<span class="m">8</span>;
 </span><span id="__span-0-4"><a href="#__codelineno-0-4" id="__codelineno-0-4" name="__codelineno-0-4"></a>  rc=<span class="k">filename</span>(fname,<span class="nb">getoption(</span><span class="s">'SYSIN'</span>) );

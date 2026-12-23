@@ -1270,7 +1270,7 @@
 <p>These path and FETCH-context details describe the <strong>server's Node.js runtime</strong>, not the browser mock: its input bindings and transport can differ, so do not rely on it to verify binary handling. SAS Server exposes an actual SAS fileref instead of a JS path; Viya stages uploads behind its files API and uses a files-service URI. The shared variable names do not make these representations interchangeable.</p>
 <h3 id="output_1">Output<a class="headerlink" href="#output_1" title="Permanent link">¶</a></h3>
 <p>The recommended way to send data back is <code>webout()</code>, which mirrors the <a href="https://core.sasjs.io/ms__webout_8sas.html" target="_blank" rel="noopener"><code>%ms_webout()</code></a> macro so that a JS program is laid out the way a SAS one is:</p>
-<div class="language-sas highlight"><pre><span></span><code><span id="__span-7-1"><a href="#__codelineno-7-1" id="__codelineno-7-1" name="__codelineno-7-1"></a>data work<span class="m">.</span>users;
+<div class="language-sas highlight"><pre><span></span><code><span id="__span-7-1"><a href="#__codelineno-7-1" id="__codelineno-7-1" name="__codelineno-7-1"></a><span class="kr">data </span>work<span class="m">.</span>users;
 </span><span id="__span-7-2"><a href="#__codelineno-7-2" id="__codelineno-7-2" name="__codelineno-7-2"></a>  <span class="k">set</span> work<span class="m">.</span>source;
 </span><span id="__span-7-3"><a href="#__codelineno-7-3" id="__codelineno-7-3" name="__codelineno-7-3"></a><span class="kr">run;</span>
 </span><span id="__span-7-4"><a href="#__codelineno-7-4" id="__codelineno-7-4" name="__codelineno-7-4"></a>
