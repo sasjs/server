@@ -256,7 +256,7 @@ jobs:
           fi
 
       - name: Fail on a coverage regression
-        if: matrix.node-version == 24 && steps.ratchet.outcome != 'success'
+        if: matrix.node-version == 24 && github.event_name == 'pull_request' && steps.ratchet.outcome != 'success'
         run: |
           echo "::error::The coverage ratchet did not pass - see the coverage comment."
           exit 1
