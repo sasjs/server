@@ -55,7 +55,7 @@
   },
   "author": "4GL Ltd",
   "dependencies": {
-    "@sasjs/adapter": "6.3.2",
+    "@sasjs/adapter": "6.4.1",
     "@sasjs/api": "0.55.3",
     "@sasjs/core": "8.0.7",
     "@sasjs/lint": "5.6.0",

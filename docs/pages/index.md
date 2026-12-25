@@ -17,7 +17,7 @@ SASjs Server is a small NodeJS service that sits beside your SAS executable and 
 [Install SASjs Server](installation.md){ .md-button .md-button--primary }
 [Explore the API](api.md){ .md-button }
 
-Node 22 or later. MIT licence. Windows, macOS and Linux.
+Node 24 or later. MIT licence. Windows, macOS and Linux.
 { .home-facts }
 </div>
 

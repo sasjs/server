@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "description": "NodeJS wrapper for calling the SAS binary executable",
   "repository": "https://github.com/sasjs/server",
+  "engines": { "node": ">=24" },
   "scripts": {
     "server": "npm run server:prepare && npm run server:start",
     "server:prepare": "cd web && npm ci && npm run build && cd ../api && npm ci && npm run build && cd ..",
@@ -25,6 +26,6 @@
   },
   "devDependencies": {
     "@nogoo9/gitleaks": "8.30.1-post.2",
-    "@sasjs/release": "0.18.0"
+    "@sasjs/release": "0.20.0"
   }
 }

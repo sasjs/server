@@ -30,13 +30,13 @@ concurrency:
 
 jobs:
   baseline:
-    # v0.19.1: the merge commit, since a tag is not a pin and the action-pins
+    # v0.20.0: the merge commit, since a tag is not a pin and the action-pins
     # check demands one for every external `uses:`
-    uses: sasjs/release/.github/workflows/coverage-baseline.yml@50aa817d263594d824d20af3498ea593352c78d2 # v0.19.1
+    uses: sasjs/release/.github/workflows/coverage-baseline.yml@b0426ad4b679519847625838a27c142578c9b02c # v0.20.0
     with:
       # required: the toolchain the head summary is measured with has to match
       runs-on: ubuntu-22.04
-      node-version: 22
+      node-version: 24
       # the api is the package under test; the root manifest is the release tool
       install-command: npm ci --ignore-scripts --prefix api
       # mongodb-memory-server's postinstall pre-download is suppressed by
@@ -44,8 +44,19 @@ jobs:
       # spec's hook timeout
       setup-command: >-
         cd api && node -e "require('mongodb-memory-server').MongoMemoryServer.create().then(s => s.stop()).then(() => console.log('mongod cached'))"
-      # `npm test` also creates the directories the suite assumes and declares
-      # the secrets it reads; the extra flag puts the summary where the reusable
-      # workflow expects it
-      test-command: cd api && npm test -- --coverageDirectory=../coverage
+      # `npm test` also creates the directories the suite assumes and declares the
+      # secrets it reads; the extra flag puts the summary where the reusable
+      # workflow expects it.
+      #
+      # MODE=server is what makes setProcessVariables seed `process.secrets` under
+      # jest (NODE_ENV=test): without it the specs that touch a token fail reading
+      # `process.secrets.ACCESS_TOKEN_SECRET`, which is how every baseline run from
+      # this workflow failed since it was added. The reusable workflow's test step
+      # has no `env:` of its own, so the variables the build-api job passes there
+      # are set inline; the secret values themselves are not read by the unit
+      # suite - a fresh random SECRETS constant is used instead.
+      test-command: >-
+        cd api &&
+        MODE=server CI=true RUN_TIMES=sas,js SAS_PATH=/some/path/to/sas NODE_PATH=/some/path/to/node
+        npm test -- --coverageDirectory=../coverage
       timeout-minutes: 30

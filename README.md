@@ -32,7 +32,7 @@ npm install -g @sasjs/server
 sasjs-server
 ```
 
-Requires Node 22 or later. Useful where Node is already managed by the platform,
+Requires Node 24 or later. Useful where Node is already managed by the platform,
 and the only channel that runs on arm64 (Apple Silicon, Graviton, a Pi), because
 the standalone executables are built for x64 only.
 

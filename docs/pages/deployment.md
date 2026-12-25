@@ -22,7 +22,7 @@ Do not run it as root. The server refuses to start as root unless [`RUN_AS`](set
 
 Server mode requires MongoDB 4.4 or later. Compatibility with the Azure Cosmos DB Mongo API has not been verified.
 
-Npm and source installs require Node.js 20.19.0 or later. The standalone executable bundles its own Node.js runtime; the separately configured JS execution runtime still uses `NODE_PATH`.
+Npm and source installs require Node.js 24 or later. The standalone executable bundles its own Node.js runtime; the separately configured JS execution runtime still uses `NODE_PATH`.
 
 ## Reverse proxy
 

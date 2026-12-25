@@ -136,7 +136,10 @@ testLinuxProcessTree(
           const stat = await readFile(`/proc/${child}/stat`, 'utf8')
           running = !/\) [ZX] /.test(stat)
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+          // a process the kernel reaps mid-read fails the /proc read with ESRCH
+          // as well as ENOENT
+          const code = (error as NodeJS.ErrnoException).code
+          if (code !== 'ENOENT' && code !== 'ESRCH') throw error
           running = false
         }
         if (running) await new Promise((resolve) => setTimeout(resolve, 20))
