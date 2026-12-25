@@ -147,6 +147,9 @@ jobs:
       pull-requests: write
 
     strategy:
+      # the 24 leg carries the coverage and conformance steps and the LTS leg
+      # does not, so a failure on one must not cancel the other's result
+      fail-fast: false
       matrix:
         node-version: [24, lts/*]
 
