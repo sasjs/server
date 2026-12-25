@@ -17,7 +17,7 @@ npm install -g @sasjs/server
 sasjs-server
 ```
 
-Requires Node 22 or later, and is the only channel that runs on arm64 (Apple
+Requires Node 24 or later, and is the only channel that runs on arm64 (Apple
 Silicon, Graviton, a Pi) - the standalone executables are built for x64 only.
 Installing the package runs no install script, so it makes no network call of its
 own.

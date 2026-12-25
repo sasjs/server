@@ -70,7 +70,7 @@ const manifest = {
   repository: rootPackage.repository,
   bugs: rootPackage.bugs,
   keywords: rootPackage.keywords,
-  engines: { node: '>=22' },
+  engines: { node: '>=24' },
   bin: { 'sasjs-server': './build/src/server.js' },
   files: ['build', 'web/build', 'README.md', 'LICENSE'],
   publishConfig: { access: 'public', provenance: true },

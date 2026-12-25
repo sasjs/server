@@ -36,7 +36,7 @@ jobs:
     with:
       # required: the toolchain the head summary is measured with has to match
       runs-on: ubuntu-22.04
-      node-version: 22
+      node-version: 24
       # the api is the package under test; the root manifest is the release tool
       install-command: npm ci --ignore-scripts --prefix api
       # mongodb-memory-server's postinstall pre-download is suppressed by
