@@ -2,7 +2,7 @@
   "format": 1,
   "sharded": true,
   "boot": 0,
-  "files": 757,
+  "files": 759,
   "entries": {
     "/sasjs/drive/files/.sasjslint": {
       "shard": 0,
@@ -234,7 +234,7 @@
     },
     "/sasjs/drive/files/code/sas-packages/README.md": {
       "shard": 0,
-      "bytes": 18892
+      "bytes": 19096
     },
     "/sasjs/drive/files/code/toolbox/config/run_parameter_ctrl.csv": {
       "shard": 0,
@@ -1536,13 +1536,17 @@
       "shard": 15,
       "bytes": 22911
     },
+    "/sasjs/drive/files/code/sas-packages/SPF/Macros/checkforupdatepackages.sas": {
+      "shard": 15,
+      "bytes": 17313
+    },
     "/sasjs/drive/files/code/sas-packages/SPF/Macros/extendpackagesfileref.sas": {
       "shard": 15,
       "bytes": 9162
     },
     "/sasjs/drive/files/code/sas-packages/SPF/Macros/generatepackage.sas": {
       "shard": 15,
-      "bytes": 160451
+      "bytes": 162876
     },
     "/sasjs/drive/files/code/sas-packages/SPF/Macros/helppackage.sas": {
       "shard": 15,
@@ -1554,7 +1558,7 @@
     },
     "/sasjs/drive/files/code/sas-packages/SPF/Macros/ispackagesfilerefok.sas": {
       "shard": 15,
-      "bytes": 11631
+      "bytes": 11650
     },
     "/sasjs/drive/files/code/sas-packages/SPF/Macros/listpackages.sas": {
       "shard": 15,
@@ -1582,15 +1586,19 @@
     },
     "/sasjs/drive/files/code/sas-packages/SPF/Macros/requestpackage.sas": {
       "shard": 15,
-      "bytes": 29864
+      "bytes": 29834
     },
     "/sasjs/drive/files/code/sas-packages/SPF/Macros/saspackagesframeworknotes.sas": {
       "shard": 15,
-      "bytes": 12653
+      "bytes": 12769
     },
     "/sasjs/drive/files/code/sas-packages/SPF/Macros/spfinit_intrnl_forcev7dsname.sas": {
       "shard": 15,
       "bytes": 6479
+    },
+    "/sasjs/drive/files/code/sas-packages/SPF/Macros/spfinit_intrnl_grablastversion.sas": {
+      "shard": 15,
+      "bytes": 5278
     },
     "/sasjs/drive/files/code/sas-packages/SPF/Macros/spfint_gnpckg_arch.sas": {
       "shard": 15,
@@ -1622,7 +1630,7 @@
     },
     "/sasjs/drive/files/code/sas-packages/SPF/SPFinit.md": {
       "shard": 15,
-      "bytes": 85719
+      "bytes": 89157
     },
     "/sasjs/drive/files/code/sas-packages/SPF/license.sas": {
       "shard": 15,
@@ -3030,14 +3038,14 @@
     },
     "/sasjs/drive/files/code/sas-packages/SPF/SPFinit.sas": {
       "shard": 28,
-      "bytes": 491416
+      "bytes": 510432
     }
   },
   "shards": [
     {
       "id": 0,
       "file": "host/vfs-snapshot-0.json",
-      "bytes": 245440,
+      "bytes": 245644,
       "files": 61
     },
     {
@@ -3127,8 +3135,8 @@
     {
       "id": 15,
       "file": "host/vfs-snapshot-15.json",
-      "bytes": 643640,
-      "files": 24
+      "bytes": 672199,
+      "files": 26
     },
     {
       "id": 16,
@@ -3205,7 +3213,7 @@
     {
       "id": 28,
       "file": "host/vfs-snapshot-28.json",
-      "bytes": 491416,
+      "bytes": 510432,
       "files": 1
     }
   ]
